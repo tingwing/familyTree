@@ -1,4 +1,13 @@
+import { create } from "zustand";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  getFamilyTrees,
+  getFamilyTree,
+  createFamilyTree,
+  updateFamilyTree,
+  deleteFamilyTree,
+} from "../services/family_trees";
 
 // Types
 interface FamilyTree {
@@ -9,14 +18,51 @@ interface FamilyTree {
   privacyLevel: string;
   memberCount: number;
   createdAt: string;
+  updatedAt: string;
 }
 
 interface CreateFamilyTreeInput {
   name: string;
   description?: string;
   familyName: string;
-  privacyLevel: string;
+  privacyLevel?: string;
 }
+
+// Zustand store for client state
+interface FamilyTreeState {
+  // Current family tree
+  currentFamilyTree: FamilyTree | null;
+  setCurrentFamilyTree: (tree: FamilyTree | null) => void;
+
+  // Visualization settings
+  visualizationFormat: "hierarchical" | "radial" | "vertical" | "horizontal";
+  setVisualizationFormat: (format: "hierarchical" | "radial" | "vertical" | "horizontal") => void;
+
+  // Selected root member
+  selectedRootMemberId: string | null;
+  setSelectedRootMemberId: (id: string | null) => void;
+
+  // Reset state
+  reset: () => void;
+}
+
+export const useFamilyTreeStore = create<FamilyTreeState>((set) => ({
+  currentFamilyTree: null,
+  setCurrentFamilyTree: (tree) => set({ currentFamilyTree: tree }),
+
+  visualizationFormat: "hierarchical",
+  setVisualizationFormat: (format) => set({ visualizationFormat: format }),
+
+  selectedRootMemberId: null,
+  setSelectedRootMemberId: (id) => set({ selectedRootMemberId: id }),
+
+  reset: () =>
+    set({
+      currentFamilyTree: null,
+      visualizationFormat: "hierarchical",
+      selectedRootMemberId: null,
+    }),
+}));
 
 // Query keys
 export const familyTreeKeys = {
@@ -24,30 +70,18 @@ export const familyTreeKeys = {
   detail: (id: string) => ["familyTree", id] as const,
 };
 
-// Queries
+// TanStack Query hooks for server state
 export function useFamilyTrees() {
   return useQuery<FamilyTree[]>({
     queryKey: familyTreeKeys.all,
-    queryFn: async () => {
-      const response = await fetch("/api/v1/family-trees");
-      if (!response.ok) {
-        throw new Error("Failed to fetch family trees");
-      }
-      return response.json();
-    },
+    queryFn: getFamilyTrees,
   });
 }
 
 export function useFamilyTree(id: string) {
   return useQuery<FamilyTree>({
     queryKey: familyTreeKeys.detail(id),
-    queryFn: async () => {
-      const response = await fetch(`/api/v1/family-trees/${id}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch family tree");
-      }
-      return response.json();
-    },
+    queryFn: () => getFamilyTree(id),
     enabled: !!id,
   });
 }
@@ -57,23 +91,8 @@ export function useCreateFamilyTree() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: CreateFamilyTreeInput) => {
-      const response = await fetch("/api/v1/family-trees", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(input),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to create family tree");
-      }
-
-      return response.json();
-    },
+    mutationFn: createFamilyTree,
     onSuccess: () => {
-      // Invalidate family trees list
       queryClient.invalidateQueries({ queryKey: familyTreeKeys.all });
     },
   });
@@ -83,23 +102,9 @@ export function useUpdateFamilyTree() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, ...data }: CreateFamilyTreeInput & { id: string }) => {
-      const response = await fetch(`/api/v1/family-trees/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update family tree");
-      }
-
-      return response.json();
-    },
+    mutationFn: ({ id, data }: { id: string; data: Partial<CreateFamilyTreeInput> }) =>
+      updateFamilyTree(id, data),
     onSuccess: (_, variables) => {
-      // Invalidate family trees list and specific tree
       queryClient.invalidateQueries({ queryKey: familyTreeKeys.all });
       queryClient.invalidateQueries({ queryKey: familyTreeKeys.detail(variables.id) });
     },
@@ -110,19 +115,8 @@ export function useDeleteFamilyTree() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await fetch(`/api/v1/family-trees/${id}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to delete family tree");
-      }
-
-      return response.json();
-    },
+    mutationFn: deleteFamilyTree,
     onSuccess: () => {
-      // Invalidate family trees list
       queryClient.invalidateQueries({ queryKey: familyTreeKeys.all });
     },
   });

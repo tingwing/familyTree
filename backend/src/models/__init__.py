@@ -8,6 +8,7 @@ from backend.src.models.family_member import FamilyMember, Gender
 from backend.src.models.relationship import FamilyRelationship, RelationshipType
 from backend.src.models.join_request import JoinRequest, JoinRequestStatus
 from backend.src.models.audit_log import AuditLog, AuditAction
+from backend.src.models.export_job import ExportJob, ExportJobStatus, ExportFormat, ExportQuality
 
 __all__ = [
     "User",
@@ -23,4 +24,8 @@ __all__ = [
     "JoinRequestStatus",
     "AuditLog",
     "AuditAction",
+    "ExportJob",
+    "ExportJobStatus",
+    "ExportFormat",
+    "ExportQuality",
 ]
