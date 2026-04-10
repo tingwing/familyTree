@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: familytree-db
+    environment:
+      POSTGRES_USER: familytree
+      POSTGRES_PASSWORD: familytree_password
+      POSTGRES_DB: familytree
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U familytree"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - familytree-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: familytree-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - familytree-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: familytree-backend
+    environment:
+      DATABASE_URL: postgresql://familytree:familytree_password@db:5432/familytree
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-your-secret-key-change-in-production}
+      ENVIRONMENT: development
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend/src:/app/src:ro
+      - ./backend/tests:/app/tests:ro
+    networks:
+      - familytree-network
+
+  # Frontend Application
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: familytree-frontend
+    environment:
+      VITE_API_URL: http://localhost:8000
+      VITE_APP_NAME: FamilyTree SaaS
+    ports:
+      - "5173:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend/src:/app/src:ro
+    networks:
+      - familytree-network
+
+networks:
+  familytree-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
