@@ -15,6 +15,7 @@ import {
   SettingOutlined,
   PlusOutlined,
   EllipsisOutlined,
+  DeleteOutlined,
 } from "@ant-design/icons";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
