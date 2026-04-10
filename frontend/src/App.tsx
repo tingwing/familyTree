@@ -10,6 +10,13 @@ import FamilyTreeDetail from "./pages/FamilyTreeDetail";
 import FamilyTreeSearch from "./pages/FamilyTreeSearch";
 import JoinRequestsPage from "./pages/JoinRequestsPage";
 import MyFamilyTrees from "./pages/MyFamilyTrees";
+import CreateFamilyTree from "./pages/CreateFamilyTree";
+import FamilyTreeSettings from "./pages/FamilyTreeSettings";
+import JoinFamilyTree from "./pages/JoinFamilyTree";
+import UserSettings from "./pages/UserSettings";
+import HelpCenter from "./pages/HelpCenter";
+import TermsOfService from "./pages/TermsOfService";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 
 function App() {
   return (
@@ -27,9 +34,9 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/family-trees" element={<FamilyTreeList />} />
           <Route path="/family-trees/:id" element={<FamilyTreeDetail />} />
-          <Route path="/family-trees/create" element={<div>Create Family Tree (TODO)</div>} />
-          <Route path="/family-trees/:id/settings" element={<div>Family Tree Settings (TODO)</div>} />
-          <Route path="/family-trees/:id/join" element={<div>Join Family Tree (TODO)</div>} />
+          <Route path="/family-trees/create" element={<CreateFamilyTree />} />
+          <Route path="/family-trees/:id/settings" element={<FamilyTreeSettings />} />
+          <Route path="/family-trees/:id/join" element={<JoinFamilyTree />} />
 
           {/* Search route */}
           <Route path="/family-trees/search" element={<FamilyTreeSearch />} />
@@ -41,14 +48,14 @@ function App() {
           <Route path="/my-family-trees" element={<MyFamilyTrees />} />
 
           {/* Settings */}
-          <Route path="/settings" element={<div>User Settings (TODO)</div>} />
+          <Route path="/settings" element={<UserSettings />} />
 
           {/* Help */}
-          <Route path="/help" element={<div>Help Center (TODO)</div>} />
+          <Route path="/help" element={<HelpCenter />} />
 
           {/* Terms & Privacy */}
-          <Route path="/terms" element={<div>Terms of Service (TODO)</div>} />
-          <Route path="/privacy" element={<div>Privacy Policy (TODO)</div>} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
 
           {/* Catch all */}
           <Route path="*" element={<div>404 Not Found</div>} />
