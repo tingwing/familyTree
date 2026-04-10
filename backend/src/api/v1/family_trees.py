@@ -30,14 +30,27 @@ class UpdateFamilyTreeRequest(BaseModel):
 async def get_family_trees(
     skip: int = 0,
     limit: int = 20,
+    search: Optional[str] = None,
+    family_name: Optional[str] = None,
+    privacy_level: Optional[str] = None,
 ):
     """
-    Get all family trees for current user.
+    Get all family trees for current user with optional search and filters.
+
+    Args:
+        skip: Pagination skip
+        limit: Pagination limit
+        search: Search query (searches in name and description)
+        family_name: Filter by family name
+        privacy_level: Filter by privacy level
+
+    Returns:
+        List[dict]: List of family trees
     """
     # TODO: Implement with authentication middleware
     # user_id = get_current_user_id()
     # family_trees = await FamilyTreeService.get_family_trees_for_user(
-    #     user_id, skip, limit
+    #     user_id, skip, limit, search, family_name, privacy_level
     # )
 
     # Placeholder return
