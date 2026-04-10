@@ -2,203 +2,113 @@
 测试配置和共享 fixtures
 """
 
-import asyncio
 import pytest
-import pytest_asyncio
-from typing import AsyncGenerator, Generator
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
-from httpx import AsyncClient, ASGITransport
+import asyncio
+from unittest.mock import Mock, AsyncMock, patch
+from datetime import datetime
+import uuid
 
-from backend.src.models import Base
-from backend.src.config.settings import settings
-
-
-# 测试数据库 URL
-TEST_DATABASE_URL = "postgresql+asyncpg://familytree:testpassword@localhost:5432/familytree_test"
-
-# 创建异步引擎
-test_engine = create_async_engine(
-    TEST_DATABASE_URL,
-    echo=False,
-    future=True
-)
-
-# 创建会话工厂
-TestSessionLocal = sessionmaker(
-    test_engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autocommit=False,
-    autoflush=False
-)
-
-
-@pytest.fixture(scope="session")
-def event_loop() -> Generator:
-    """创建事件循环"""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest_asyncio.fixture(scope="session")
-async def setup_database():
-    """设置测试数据库（会话范围）"""
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    yield
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-
-
-@pytest_asyncio.fixture
-async def db_session(setup_database) -> AsyncGenerator[AsyncSession, None]:
-    """创建数据库会话（测试范围）"""
-    async with TestSessionLocal() as session:
-        try:
-            yield session
-            await session.commit()
-        except Exception:
-            await session.rollback()
-            raise
-        finally:
-            await session.close()
-
-
-@pytest_asyncio.fixture
-async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
-    """创建测试 HTTP 客户端"""
-
-    # 覆盖数据库依赖
-    from backend.src.api import main
-    from backend.src.utils.database import get_db
-
-    async def override_get_db():
-        yield db_session
-
-    main.app.dependency_overrides[get_db] = override_get_db
-
-    # 创建测试客户端
-    async with AsyncClient(
-        app=main.app,
-        base_url="http://testserver"
-    ) as ac:
-        yield ac
-
-    # 清理依赖覆盖
-    main.app.dependency_overrides.clear()
+from backend.src.models.user import User
+from backend.src.models.family_tree import FamilyTree
+from backend.src.models.family_member import FamilyMember
 
 
 @pytest.fixture
-def auth_headers(client: AsyncClient) -> dict:
-    """创建认证头"""
-    async def create_test_user_and_get_token():
-        response = await client.post(
-            "/api/v1/auth/register",
-            json={
-                "email": "test@example.com",
-                "password": "TestPassword123!",
-                "name": "Test User"
-            }
-        )
-        assert response.status_code == 200
-        data = response.json()
-        return data["data"]["access_token"]
-
-    return pytest.mark.asyncio(create_test_user_and_get_token)
+def client():
+    """Create a test client for the FastAPI app"""
+    from fastapi.testclient import TestClient
+    from backend.src.main import app
+    return TestClient(app)
 
 
-@pytest_asyncio.fixture
-async def test_user(client: AsyncClient) -> dict:
-    """创建测试用户"""
-    response = await client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": "test@example.com",
-            "password": "TestPassword123!",
-            "name": "Test User"
-        }
+@pytest.fixture
+def mock_authenticated_user():
+    """Create a mock authenticated user"""
+    return User(
+        id="test-user-id",
+        username="testuser",
+        email="test@example.com",
+        first_name="Test",
+        last_name="User",
+        password_hash="hashed_password",
+        is_active=True,
+        created_at=datetime.now(),
+        updated_at=datetime.now(),
+        subscription_tier="free",
     )
-    assert response.status_code == 200
-    return response.json()["data"]
 
 
-@pytest_asyncio.fixture
-async def test_family_tree(db_session: AsyncSession, test_user: dict) -> dict:
-    """创建测试族谱"""
-    from backend.src.models.family_tree import FamilyTree
+@pytest.fixture
+def mock_database_session():
+    """Create a mock database session"""
+    session = Mock()
+    session.query = Mock()
+    session.add = Mock()
+    session.commit = Mock()
+    session.refresh = Mock()
+    session.delete = Mock()
+    session.flush = Mock()
+    session.__enter__ = Mock(return_value=session)
+    session.__exit__ = Mock(return_value=None)
+    return session
 
-    family_tree = FamilyTree(
-        owner_id=test_user["id"],
+
+@pytest.fixture
+def mock_family_tree():
+    """Create a mock family tree"""
+    return FamilyTree(
+        id=str(uuid.uuid4()),
         name="测试族谱",
         family_name="张",
-        description="用于测试的族谱"
+        description="这是一个测试族谱",
+        privacy_level="private",
+        owner_id="test-user-id",
+        allow_search=False,
+        allow_join_requests=True,
+        member_count=5,
+        created_at=datetime.now(),
+        updated_at=datetime.now(),
     )
 
-    db_session.add(family_tree)
-    await db_session.commit()
-    await db_session.refresh(family_tree)
 
-    return {
-        "id": str(family_tree.id),
-        "owner_id": str(family_tree.owner_id),
-        "name": family_tree.name
-    }
-
-
-@pytest_asyncio.fixture
-async def test_member(db_session: AsyncSession, test_family_tree: dict, test_user: dict) -> dict:
-    """创建测试成员"""
-    from backend.src.models.family_member import FamilyMember
-    import uuid
-
-    member = FamilyMember(
-        family_tree_id=uuid.UUID(test_family_tree["id"]),
-        created_by=uuid.UUID(test_user["id"]),
+@pytest.fixture
+def mock_family_member():
+    """Create a mock family member"""
+    return FamilyMember(
+        id=str(uuid.uuid4()),
+        family_tree_id="test-tree-id",
+        first_name="三",
+        last_name="张",
         name="张三",
         gender="male",
-        generation=5,
-        birth_date="1980-01-01"
+        generation=1,
+        birth_date=datetime(1990, 1, 1),
     )
 
-    db_session.add(member)
-    await db_session.commit()
-    await db_session.refresh(member)
 
-    return {
-        "id": str(member.id),
-        "name": member.name,
-        "gender": member.gender,
-        "generation": member.generation
-    }
-
-
+# Mock database context manager
 @pytest.fixture
-def cache_instance():
-    """创建缓存实例（用于测试）"""
-    from backend.src.utils.cache import ThreeTierCache, L1Cache
-    from unittest.mock import Mock
+def mock_get_db_session():
+    """Create a mock get_db_session function"""
+    with patch('backend.src.api.middleware.auth.get_current_user') as mock_user:
+        mock_user.return_value = mock_authenticated_user()
 
-    # 创建模拟的 Redis
-    mock_redis = Mock()
-
-    # 创建 L1 缓存
-    l1_cache = L1Cache(default_ttl=60)
-
-    # 创建三级缓存
-    cache = ThreeTierCache.__new__(ThreeTierCache)
-    cache.l1 = l1_cache
-    cache.redis = mock_redis
-    cache.l2_ttl = 1800
-    cache.prefix = "ft:"
-
-    return cache
+        with patch('backend.src.db.connection.get_db_session') as mock_session:
+            mock_session.return_value = mock_database_session()
+            yield mock_database_session()
 
 
+# Event loop for async tests
+@pytest.fixture
+def event_loop_policy():
+    """Event loop policy for async tests"""
+    return asyncio.get_event_loop_policy()
+
+
+# Quality gates configuration
 @pytest.fixture
 def quality_gates_config():
-    """测试质量门禁配置"""
+    """Test quality gates configuration"""
     return {
         "unit_test_coverage": {
             "minimum": 0.70,
@@ -210,11 +120,11 @@ def quality_gates_config():
         },
         "e2e_test_pass_rate": {
             "minimum": 0.95,
-            "description": "E2E 测试通过率必须 >= 95%"
+            "description": "E2E测试通过率必须 >= 95%"
         },
         "performance_p95_latency": {
             "maximum": 0.5,
-            "description": "P95 响应时间必须 <= 500ms"
+            "description": "P95响应时间必须 <= 500ms"
         },
         "security_vulnerabilities": {
             "maximum": 0,
