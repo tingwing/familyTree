@@ -7,6 +7,9 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import FamilyTreeList from "./pages/FamilyTreeList";
 import FamilyTreeDetail from "./pages/FamilyTreeDetail";
+import FamilyTreeSearch from "./pages/FamilyTreeSearch";
+import JoinRequestsPage from "./pages/JoinRequestsPage";
+import MyFamilyTrees from "./pages/MyFamilyTrees";
 
 function App() {
   return (
@@ -26,9 +29,16 @@ function App() {
           <Route path="/family-trees/:id" element={<FamilyTreeDetail />} />
           <Route path="/family-trees/create" element={<div>Create Family Tree (TODO)</div>} />
           <Route path="/family-trees/:id/settings" element={<div>Family Tree Settings (TODO)</div>} />
+          <Route path="/family-trees/:id/join" element={<div>Join Family Tree (TODO)</div>} />
 
           {/* Search route */}
-          <Route path="/family-trees/search" element={<div>Search Family Trees (TODO)</div>} />
+          <Route path="/family-trees/search" element={<FamilyTreeSearch />} />
+
+          {/* Join requests */}
+          <Route path="/join-requests" element={<JoinRequestsPage />} />
+
+          {/* My family trees */}
+          <Route path="/my-family-trees" element={<MyFamilyTrees />} />
 
           {/* Settings */}
           <Route path="/settings" element={<div>User Settings (TODO)</div>} />
