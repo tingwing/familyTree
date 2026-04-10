@@ -45,8 +45,8 @@ class JoinRequest(Base):
     message = Column(Text, nullable=True)  # Additional message to admin
 
     # Approval/rejection details
-    reviewed_by = Column(UUID(as_uuid=True), nullable=True)
-    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    approved_by = Column(UUID(as_uuid=True), nullable=True)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
     rejection_reason = Column(String(500), nullable=True)
 
     # Assigned role after approval
