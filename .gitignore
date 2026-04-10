@@ -42,6 +42,10 @@ env/
 .env.test.local
 .env.production.local
 
+# Allow example files for documentation purposes
+!.env.production.example
+!.gitlab-ci.yml.example
+
 # Logs
 *.log
 logs/
