@@ -11,6 +11,219 @@
 
 ---
 
+## 📊 项目规划概述
+
+### 项目时间表和里程碑
+
+**项目总周期**：12周（3个月）- 16周（4个月）
+**团队配置**：2 Backend Developers + 2 Frontend Developers + 1 DevOps Engineer + 1 QA Engineer + 1 Technical Lead
+
+#### 里程碑计划
+
+| 里程碑 | 目标日期 | 阶段 | 交付物 | 验收标准 | Stakeholder |
+|--------|---------|--------|---------|---------|------------|
+| **M1: 环境就绪** | Week 2 | Phase 1 | 开发环境、CI/CD 流水线、代码规范配置 | - 开发环境可以正常启动<br>- CI/CD 流水线通过<br>- 代码质量工具配置完成 | Tech Lead |
+| **M2: 基础设施完成** | Week 4 | Phase 2 | 数据模型、认证系统、前端基础框架 | - 所有核心模型定义完成<br>- 认证功能正常工作<br>- 前端框架和路由配置完成<br>- 基础 API 测试通过 | Product Owner |
+| **M3: MVP Alpha** | Week 9 | Phase 3 | User Story 1 功能完整 | - 单个用户可以独立创建和管理族谱<br>- 多种可视化格式正常<br>- PDF 导出功能正常<br>- 单元测试覆盖率达标（70%+）<br>- 独立测试通过 | Product Owner |
+| **M4: MVP Beta** | Week 12 | Phase 4 | User Story 2 功能完整 | - 两个用户可以测试完整加入流程<br>- 搜索和加入请求功能正常<br>- 权限系统工作正常<br>- 所有单元测试通过 | Product Owner |
+| **M5: MVP Release** | Week 16 | Phase 5 | 生产就绪版本 | - 性能测试通过（API < 500ms P95）<br>- 安全审计通过<br>- 所有文档完成<br>- 监控系统部署完成<br>- 部署到生产环境 | CTO |
+
+### 阶段时间估算
+
+#### Phase 1: Setup (Weeks 1-2) - 2周
+
+**估算依据**：14个任务，每个任务0.5-1天，考虑并行执行和集成
+
+| 任务范围 | 任务数 | 估算天数 | 并行天数 | 关键路径天数 |
+|---------|--------|---------|---------|-------------|
+| Backend Setup | 5 | 3-4 | 2 | 2 |
+| Frontend Setup | 5 | 3-4 | 2 | 2 |
+| Development Tools | 4 | 2-3 | 2 | 2 |
+| 集成和测试 | - | 1 | - | 1 |
+| **总计** | **14** | **9-11** | **-** | **5-7** |
+
+**风险评估**：低风险（主要是工具配置）
+
+---
+
+#### Phase 2: Foundational (Weeks 3-4) - 2周
+
+**估算依据**：28个任务，大部分可以并行执行，关键路径约5-7天
+
+| 任务范围 | 任务数 | 估算天数 | 并行天数 | 关键路径天数 |
+|---------|--------|---------|---------|-------------|
+| Database & Models | 8 | 4-5 | 3 | 4 |
+| Auth & Authorization | 7 | 3-4 | 2 | 3 |
+| Core Utilities | 5 | 2-3 | 1.5 | 2 |
+| Frontend Foundation | 8 | 3-4 | 2 | 2 |
+| 集成和测试 | - | 2 | - | 2 |
+| **总计** | **28** | **14-16** | **-** | **7-9** |
+
+**关键路径**：T015 (DB) → T016-T021 (Models) → T023-T028 (Auth) → T030-T034 (Utils)
+
+**风险评估**：中风险（认证系统复杂）
+
+---
+
+#### Phase 3: User Story 1 (Weeks 5-9) - 5周
+
+**估算依据**：55个任务，复杂业务逻辑，关键路径约12-15天
+
+| 任务范围 | 任务数 | 估算天数 | 并行天数 | 关键路径天数 |
+|---------|--------|---------|---------|-------------|
+| Contract/E2E Tests | 5 | 2-3 | 1 | 1 |
+| Backend Services | 3 | 4-5 | 2 | 4 |
+| Backend APIs | 18 | 9-11 | 5 | 9 |
+| Frontend Components | 17 | 10-12 | 6 | 6 |
+| Frontend Pages | 5 | 4-5 | 2 | 4 |
+| Frontend API Integration | 5 | 3-4 | 2 | 3 |
+| State Management | 4 | 2-3 | 1.5 | 2 |
+| Error Handling & Logging | 5 | 3-4 | 2 | 3 |
+| 集成和E2E测试 | - | 3 | - | 3 |
+| **总计** | **55** | **40-45** | **-** | **22-26** |
+
+**关键路径**：T048 (Family Tree Service) → T051 (Create API) → T090 (Frontend API) → T094 (TanStack Query) → T073 (HierarchicalChart Component)
+
+**风险评估**：中高风险（可视化组件复杂、关系验证逻辑复杂）
+
+---
+
+#### Phase 4: User Story 2 (Weeks 10-12) - 3周
+
+**估算依据**：35个任务，依赖Phase 3，关键路径约8-10天
+
+| 任务范围 | 任务数 | 估算天数 | 并行天数 | 关键路径天数 |
+|---------|--------|---------|---------|-------------|
+| Contract/E2E Tests | 4 | 2-3 | 1 | 1 |
+| Join Request Backend | 8 | 4-5 | 2.5 | 4 |
+| Permission Backend | 4 | 2-3 | 1.5 | 2 |
+| Notification Backend | 2 | 1-2 | 1 | 1 |
+| Frontend Search/Join | 10 | 6-7 | 4 | 5 |
+| Frontend State Management | 7 | 4-5 | 3 | 3 |
+| 集成和E2E测试 | - | 2 | - | 2 |
+| **总计** | **35** | **21-25** | **-** | **12-15** |
+
+**关键路径**：T107 (Join Request Service) → T115 (Permissions) → T121 (Search Page) → T135 (State Management)
+
+**风险评估**：中风险（权限系统复杂）
+
+---
+
+#### Phase 5: Polish (Weeks 13-16) - 4周
+
+**估算依据**：29个任务，优化和文档工作，可以高度并行
+
+| 任务范围 | 任务数 | 估算天数 | 并行天数 | 关键路径天数 |
+|---------|--------|---------|---------|-------------|
+| Performance Optimization | 4 | 3-4 | 2 | 3 |
+| Security Hardening | 3 | 2-3 | 1.5 | 2 |
+| Error Handling & Logging | 3 | 2-3 | 2 | 2 |
+| Documentation | 4 | 3-4 | 2 | 3 |
+| Monitoring Setup | 3 | 2-3 | 1.5 | 2 |
+| CI/CD & Deployment | 5 | 3-4 | 2 | 3 |
+| Final Testing | 7 | 4-5 | 3 | 4 |
+| **总计** | **29** | **19-23** | **-** | **10-12** |
+
+**关键路径**：T142 (DB Optimization) → T146 (Security Hardening) → T150 (Documentation) → T154 (Monitoring) → T158 (Deployment)
+
+**风险评估**：低中风险（性能优化可能需要多次迭代）
+
+---
+
+### 关键路径分析
+
+#### 整体项目关键路径
+
+```
+Phase 1 (2 weeks)
+├─ T001-T005 (Backend Setup) [Critical: 2 days]
+└─ T006-T010 (Frontend Setup) [Critical: 2 days]
+    ↓
+Phase 2 (2 weeks)
+├─ T015 (DB Connection) [Critical: 0.5 day]
+├─ T016-T021 (Models) [Critical: 4 days]
+├─ T023-T028 (Auth) [Critical: 3 days]
+└─ T030-T034 (Utils) [Critical: 2 days]
+    ↓
+Phase 3 (5 weeks)
+├─ T048 (Family Tree Service) [Critical: 2 days]
+├─ T051 (Create API) [Critical: 1.5 days]
+├─ T090 (Frontend API) [Critical: 1.5 days]
+├─ T094 (TanStack Query) [Critical: 1 day]
+└─ T073 (HierarchicalChart Component) [Critical: 2 days]
+    ↓
+Phase 4 (3 weeks)
+├─ T107 (Join Request Service) [Critical: 2 days]
+├─ T115 (Permissions) [Critical: 1.5 days]
+├─ T121 (Search Page) [Critical: 1.5 days]
+└─ T135 (State Management) [Critical: 1 day]
+    ↓
+Phase 5 (4 weeks)
+├─ T142 (DB Optimization) [Critical: 2 days]
+├─ T146 (Security Hardening) [Critical: 1.5 days]
+├─ T150 (Documentation) [Critical: 2 days]
+├─ T154 (Monitoring) [Critical: 1.5 days]
+└─ T158 (Deployment) [Critical: 2 days]
+```
+
+**关键路径总估算**：
+- Phase 1 Critical Path: 4-5 天
+- Phase 2 Critical Path: 9.5-10.5 天
+- Phase 3 Critical Path: 22-26 天
+- Phase 4 Critical Path: 12-15 天
+- Phase 5 Critical Path: 10-12 天
+- **项目总关键路径**: 57.5-68.5 天 ≈ **12-14 周**
+
+#### 关键路径上的高风险任务
+
+| 任务ID | 任务名称 | 估算时间 | 风险等级 | 风险描述 | 缓解措施 |
+|--------|---------|---------|---------|---------|---------|
+| **T023** | JWT Token 实现 | 1-2天 | 高 | Token 安全性、过期处理 | 安全审计、使用成熟库 |
+| **T026** | RBAC 权限检查 | 2-3天 | 高 | 权限逻辑复杂、边界情况 | 详细测试、代码审查 |
+| **T048** | Family Tree Service | 2-3天 | 高 | 关系验证逻辑复杂 | 早期原型、单元测试 |
+| **T030** | 关系验证逻辑 | 2-3天 | 高 | 循环检测、时间一致性 | 严格算法、边界测试 |
+| **T073** | HierarchicalChart Component | 2-3天 | 中 | 可视化性能、大数据处理 | 虚拟化、性能测试 |
+| **T115** | Permission Service | 1-2天 | 高 | 权限冲突、继承逻辑 | 详细文档、测试用例 |
+| **T146** | Security Hardening | 1-2天 | 高 | 安全漏洞扫描、修复 | 第三方安全审计 |
+
+### 时间缓冲和应急预案
+
+**时间缓冲**：
+- Phase 1: +2天（10%）
+- Phase 2: +3天（15%）
+- Phase 3: +5天（20%）
+- Phase 4: +3天（15%）
+- Phase 5: +3天（15%）
+- **总缓冲时间**: 16天（约4周）
+
+**应急预案**：
+1. **技术风险预案**：
+   - 如果关系验证算法复杂度超预期 → 简化算法、Phase 5 优化
+   - 如果可视化性能不达标 → 先实现基础版本，后续优化
+   - 如果第三方依赖问题 → 切换到自托管方案
+
+2. **资源风险预案**：
+   - 如果人员流动 → 立即文档化、结对编程
+   - 如果技能不足 → 外部培训、顾问支持
+
+3. **进度风险预案**：
+   - 如果关键路径延期 → 削减非关键功能
+   - 如果测试覆盖率不达标 → 延长测试时间、降低Phase 5范围
+
+### 每周进度跟踪计划
+
+**每周评估指标**：
+
+| 指标 | 测量方式 | 目标值 | 警告阈值 | 危险阈值 |
+|------|---------|--------|---------|---------|
+| 任务完成率 | (已完成任务 / 计划任务) × 100% | 100% | 80-99% | <80% |
+| 关键路径进度 | (已完成CP任务 / 计划CP任务) × 100% | 100% | 85-99% | <85% |
+| 测试通过率 | (通过测试 / 总测试) × 100% | 100% | 95-99% | <95% |
+| 覆盖率达标率 | (达标模块 / 总模块) × 100% | 100% | 90-99% | <90% |
+| 缺陷数量 | 新发现的严重缺陷 | <3/周 | 3-5/周 | >5/周 |
+
+---
+
 ## ⚠️ 强制测试执行要求
 
 **核心原则**：每开发完成一个模块必须做单元测试，单元测试成功之后再做下一个任务。
