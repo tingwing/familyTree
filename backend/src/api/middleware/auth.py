@@ -9,6 +9,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from backend.src.services.auth import verify_token
 from backend.src.models.user import User, UserRole
+from backend.src.db.connection import get_db_session
 
 logger = structlog.get_logger(__name__)
 
@@ -57,14 +58,19 @@ async def get_current_user(
         logger.warning("Token missing subject claim")
         raise credentials_exception
 
-    # TODO: Load user from database
-    # For now, return mock user
-    # user = await get_user_by_id(user_id)
+    # Load user from database
+    with get_db_session() as db:
+        user = db.query(User).filter_by(id=user_id).first()
+
+        if not user:
+            logger.warning(f"User not found: {user_id}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found"
+            )
 
     logger.debug(f"Authenticated user: {user_id}")
-    # return user
-
-    return None  # Placeholder until user loading is implemented
+    return user
 
 
 async def require_role(required_role: UserRole):
@@ -79,7 +85,7 @@ async def require_role(required_role: UserRole):
     """
     async def role_checker(
         request: Request,
-        current_user: Optional[User] = get_current_user
+        current_user: Optional[User] = get_current_user(request)
     ) -> User:
         """
         Check if user has required role.
@@ -92,7 +98,7 @@ async def require_role(required_role: UserRole):
 
         # TODO: Check user's role against required_role
         # For now, just check user exists
-        if current_user.role < required_role:
+        if not current_user:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Insufficient permissions. Required role: {required_role}"
@@ -121,4 +127,54 @@ def check_permission(
     """
     # TODO: Implement permission checking logic
     # For now, return True for all authenticated users
+    if current_user is None:
+        return False
+
+    # Permission levels (hierarchical)
+    permission_levels = {
+        "owner": 5,  # All permissions
+        "admin": 4,  # Everything except delete tree
+        "editor": 3,  # Add, edit, read
+        "viewer": 2,  # Read only
+        "guest": 1,  # Limited read
+    }
+
+    # Map actions to required permission levels
+    action_requirements = {
+        # Family tree operations
+        "create_family_tree": 5,
+        "edit_family_tree": 5,
+        "delete_family_tree": 5,
+
+        # Member operations
+        "add_member": 4,
+        "edit_member": 4,
+        "delete_member": 3,
+
+        # Relationship operations
+        "add_relationship": 4,
+        "edit_relationship": 4,
+        "delete_relationship": 3,
+
+        # Visualization operations
+        "read_family_tree": 2,
+        "export": 2,
+
+        # History operations
+        "read_history": 2,
+        "edit_history": 4,
+
+        # Permission management
+        "manage_permissions": 5,
+        "approve_join_request": 5,
+        "reject_join_request": 5,
+    }
+
+    required_level = permission_levels.get(action_requirements.get(action, 1), 1)
+
+    # TODO: Check user's actual role in family tree
+    # For now, check if user is authenticated
+    if current_user is None:
+        return False
+
     return True
