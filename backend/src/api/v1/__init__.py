@@ -10,6 +10,7 @@ from backend.src.api.v1.family_history import router as family_history_router
 from backend.src.api.v1.visualizations import router as visualizations_router
 from backend.src.api.v1.join_requests import router as join_requests_router
 from backend.src.api.v1.permissions import router as permissions_router
+from backend.src.api.health import router as health_router
 
 __all__ = [
     "auth_router",
@@ -20,4 +21,5 @@ __all__ = [
     "visualizations_router",
     "join_requests_router",
     "permissions_router",
+    "health_router",
 ]
