@@ -10,6 +10,9 @@ from backend.src.services.auth import (
     decode_token,
     verify_token,
 )
+from backend.src.services.join_request import JoinRequestService
+from backend.src.services.permissions import PermissionService
+from backend.src.services.notification import NotificationService
 
 __all__ = [
     "hash_password",
@@ -18,4 +21,7 @@ __all__ = [
     "create_refresh_token",
     "decode_token",
     "verify_token",
+    "JoinRequestService",
+    "PermissionService",
+    "NotificationService",
 ]

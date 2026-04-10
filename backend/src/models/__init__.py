@@ -9,6 +9,8 @@ from backend.src.models.relationship import FamilyRelationship, RelationshipType
 from backend.src.models.join_request import JoinRequest, JoinRequestStatus
 from backend.src.models.audit_log import AuditLog, AuditAction
 from backend.src.models.export_job import ExportJob, ExportJobStatus, ExportFormat, ExportQuality
+from backend.src.models.user_family_tree_role import UserFamilyTreeRole, UserRole as FamilyTreeUserRole
+from backend.src.models.notification import Notification, NotificationType, NotificationStatus
 
 __all__ = [
     "User",
@@ -28,4 +30,9 @@ __all__ = [
     "ExportJobStatus",
     "ExportFormat",
     "ExportQuality",
+    "UserFamilyTreeRole",
+    "FamilyTreeUserRole",
+    "Notification",
+    "NotificationType",
+    "NotificationStatus",
 ]
