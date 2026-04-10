@@ -1,0 +1,271 @@
+# GitLab CI/CD 配置
+# 用于族谱 SaaS 平台的自动化测试和部署
+
+stages:
+  - test
+  - performance-test
+  - security-test
+  - quality-gate
+  - deploy
+
+variables:
+  POSTGRES_PASSWORD: $POSTGRES_PASSWORD
+  POSTGRES_DB: familytree_test
+  POSTGRES_USER: familytree
+  REDIS_PASSWORD: $REDIS_PASSWORD
+
+# === 单元测试 ===
+
+test:unit:backend:
+  stage: test
+  image: python:3.11
+  cache:
+    paths:
+      - backend/.venv/
+    key:
+      files:
+        - backend/requirements.txt
+      prefix: unit-backend-
+  script:
+    - cd backend
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+    - pip install pytest pytest-asyncio pytest-cov pytest-timeout pytest-xdist
+    - pytest tests/unit/ -v --cov=src --cov-report=xml --cov-report=html --cov-report=term-missing --cov-report=json
+    - coverage report --fail-under=70
+  coverage: '/backend/coverage\.py/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: backend/coverage.xml
+      coverage_html:
+        path: backend/htmlcov/
+    paths:
+      - backend/coverage.json
+
+test:unit:frontend:
+  stage: test
+  image: node:18
+  cache:
+    paths:
+      - frontend/node_modules/
+    key:
+      files:
+        - frontend/package-lock.json
+      prefix: unit-frontend-
+  script:
+    - cd frontend
+    - npm ci
+    - npm run test:coverage
+    - npm run test:coverage:report
+  coverage: '/frontend/coverage\.json/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/coverage/cobertura-coverage.xml
+    paths:
+      - frontend/coverage/coverage-summary.json
+
+# === 集成测试 ===
+
+test:integration:
+  stage: test
+  image: docker:latest
+  services:
+    - postgres:15-alpine
+    - redis:7-alpine
+  variables:
+    POSTGRES_HOST: postgres
+    REDIS_HOST: redis
+  script:
+    - docker-compose -f docker-compose.test.yml up -d
+    - cd backend
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install -r requirements.txt
+    - pip install pytest pytest-asyncio pytest-cov
+    - pytest tests/integration/ -v --cov=src --cov-report=xml
+    - docker-compose -f docker-compose.test.yml down
+  coverage: '/backend/integration_coverage\.py/'
+  artifacts:
+    reports:
+      integration_coverage:
+        coverage_format: cobertura
+        path: backend/integration_coverage.xml
+  after_script:
+    - docker-compose -f docker-compose.test.yml down -v
+
+# === E2E 测试 ===
+
+test:e2e:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.40.0
+  cache:
+    paths:
+      - frontend/node_modules/
+    key:
+      files:
+        - frontend/package-lock.json
+      prefix: e2e-frontend-
+  script:
+    - cd frontend
+    - npm ci
+    - npx playwright install --with-deps
+    - npm run test:e2e
+  artifacts:
+    reports:
+      junit: frontend/test-results/e2e-results.xml
+      screenshots:
+        path: frontend/test-results/
+    paths:
+      - frontend/test-results/
+  allow_failure: true
+
+# === 性能测试 ===
+
+test:performance:load:
+  stage: performance-test
+  image: python:3.11
+  cache:
+    paths:
+      - backend/.venv/
+    key:
+      files:
+        - backend/requirements.txt
+      prefix: perf-backend-
+  services:
+    - postgres:15-alpine
+    - redis:7-alpine
+  variables:
+    POSTGRES_HOST: postgres
+    REDIS_HOST: redis
+  script:
+    - docker-compose -f docker-compose.test.yml up -d
+    - cd backend
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install -r requirements.txt
+    - pip install locust
+    - locust -f tests/performance/locustfile.py --headless -u 500 -r 10 -t 10m --html tests/performance/results.html --csv tests/performance/results.csv
+    - docker-compose -f docker-compose.test.yml down
+  artifacts:
+    reports:
+      performance_html:
+        path: backend/tests/performance/results.html
+      performance_csv:
+        path: backend/tests/performance/results.csv
+  allow_failure: true
+
+test:performance:benchmark:
+  stage: performance-test
+  image: python:3.11
+  services:
+    - postgres:15-alpine
+    - redis:7-alpine
+  variables:
+    POSTGRES_HOST: postgres
+    REDIS_HOST: redis
+  script:
+    - docker-compose -f docker-compose.test.yml up -d
+    - cd backend
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install -r requirements.txt
+    - pip install pytest pytest-asyncio
+    - pytest tests/performance/test_benchmarks.py -v --html=tests/performance/benchmarks.html
+    - docker-compose -f docker-compose.test.yml down
+  artifacts:
+    reports:
+      benchmark_html:
+        path: backend/tests/performance/benchmarks.html
+  allow_failure: true
+
+# === 安全测试 ===
+
+test:security:static:
+  stage: security-test
+  image: python:3.11
+  script:
+    - cd backend
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install bandit safety
+    - bandit -r src/ -f json -o tests/security/bandit-report.json
+    - safety check --json > tests/security/safety-report.json
+    - echo "静态安全扫描完成"
+  artifacts:
+    reports:
+      sast:
+        path: backend/tests/security/bandit-report.json
+      dependency_check:
+        path: backend/tests/security/safety-report.json
+
+test:security:owasp:
+  stage: security-test
+  image: owasp/zap2.13.0-full
+  script:
+    - mkdir -p tests/security/zap-results
+    - zap-baseline.py -t tests/security/zap-results http://localhost:8000 || true
+  allow_failure: true
+  artifacts:
+    reports:
+      zap_html:
+        path: tests/security/zap-results/HTML/report.html
+  after_script:
+    - echo "OWASP ZAP 扫描完成"
+
+# === 测试质量门禁 ===
+
+quality-gate:coverage:
+  stage: quality-gate
+  image: python:3.11
+  needs: ["test:unit:backend", "test:unit:frontend"]
+  script:
+    - python scripts/quality-gate.py --type=coverage
+  allow_failure: false
+
+quality-gate:performance:
+  stage: quality-gate
+  image: python:3.11
+  needs: ["test:performance:load", "test:performance:benchmark"]
+  script:
+    - python scripts/quality-gate.py --type=performance
+  allow_failure: false
+
+quality-gate:security:
+  stage: quality-gate
+  image: python:3.11
+  needs: ["test:security:static", "test:security:owasp"]
+  script:
+    - python scripts/quality-gate.py --type=security
+  allow_failure: false
+
+# === 部署 ===
+
+deploy:staging:
+  stage: deploy
+  image: alpine:3.18
+  environment:
+    name: staging
+  script:
+    - echo "部署到测试环境"
+    - # 这里添加实际的部署脚本
+  only:
+    - develop
+  when: manual
+
+deploy:production:
+  stage: deploy
+  image: alpine:3.18
+  environment:
+    name: production
+  script:
+    - echo "部署到生产环境"
+    - # 这里添加实际的部署脚本
+  only:
+    - main
+  when: manual
