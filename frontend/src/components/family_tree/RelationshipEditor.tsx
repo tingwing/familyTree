@@ -71,7 +71,7 @@ const RelationshipEditor: React.FC<RelationshipEditorProps> = ({
         title="选择关系类型和目标成员"
         style={{ marginBottom: 16 }}
       >
-        <Form form={form} layout="vertical">
+        <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Form.Item
             label="关系类型"
             name="relationshipType"

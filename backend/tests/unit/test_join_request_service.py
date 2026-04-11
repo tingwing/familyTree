@@ -6,8 +6,8 @@ import pytest
 from unittest.mock import Mock, patch, AsyncMock
 from datetime import datetime
 
-from backend.src.services.join_request import JoinRequestService
-from backend.src.models.join_request import JoinRequest, JoinRequestStatus
+from src.services.join_request import JoinRequestService
+from src.models.join_request import JoinRequest, JoinRequestStatus
 
 
 class TestJoinRequestService:

@@ -5,7 +5,7 @@ import { CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 const { TextArea } = Input;
 
 interface ApproveRejectButtonsProps {
-  onApprove: () => void;
+  onApprove: (role?: string) => void;
   onReject: (reason?: string) => void;
   loading?: boolean;
 }
@@ -30,8 +30,8 @@ const ApproveRejectButtons: React.FC<ApproveRejectButtonsProps> = ({
 
   const handleApproveConfirm = () => {
     setApproveModalVisible(false);
+    onApprove(approveRole);
     setApproveRole("viewer");
-    onApprove();
   };
 
   const handleRejectConfirm = () => {

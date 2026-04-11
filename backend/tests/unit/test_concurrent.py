@@ -26,8 +26,8 @@ class TestOptimisticLocking:
         场景：2 个用户同时更新同一个成员
         预期：第二个更新失败，返回 HTTP 409
         """
-        from backend.src.models.family_member import FamilyMember
-        from backend.src.utils.exceptions import ConflictError
+        from src.models.family_member import FamilyMember
+        from src.utils.exceptions import ConflictError
 
         # 创建测试成员
         test_uuid = uuid.uuid4()
@@ -97,7 +97,7 @@ class TestOptimisticLocking:
         场景：10 个用户同时创建族谱成员
         预期：所有创建成功，数据一致性保持
         """
-        from backend.src.models.family_member import FamilyMember
+        from src.models.family_member import FamilyMember
 
         family_tree_id = uuid.uuid4()
         created_by = uuid.uuid4()
@@ -138,9 +138,9 @@ class TestOptimisticLocking:
         场景：5 个用户同时为同一个成员添加子女
         预期：所有关系创建成功，数据一致性保持
         """
-        from backend.src.models import Base
-        from backend.src.models.family_member import FamilyMember
-        from backend.src.models.relationship import FamilyTreeMemberRelationship
+        from src.models import Base
+        from src.models.family_member import FamilyMember
+        from src.models.relationship import FamilyTreeMemberRelationship
 
         parent_id = uuid.uuid4()
         family_tree_id = uuid.uuid4()
@@ -201,7 +201,7 @@ class TestOptimisticLocking:
         场景：2 个用户同时软删除同一个成员
         预期：第二个删除会看到已删除的记录
         """
-        from backend.src.models.family_member import FamilyMember
+        from src.models.family_member import FamilyMember
 
         # 创建测试成员
         member = FamilyMember(
@@ -267,8 +267,8 @@ class TestDataIntegrity:
 
         场景：并发创建关系时，如果父节点不存在应该失败
         """
-        from backend.src.models.family_member import FamilyMember
-        from backend.src.models.relationship import FamilyTreeMemberRelationship
+        from src.models.family_member import FamilyMember
+        from src.models.relationship import FamilyTreeMemberRelationship
 
         family_tree_id = uuid.uuid4()
         created_by = uuid.uuid4()
@@ -323,7 +323,7 @@ class TestDataIntegrity:
         场景：并发创建具有相同唯一约束的记录
         预期：只有一个成功，其他失败
         """
-        from backend.src.models.user import User
+        from src.models.user import User
 
         # 使用相同的邮箱
         same_email = "duplicate@example.com"
@@ -371,7 +371,7 @@ class TestConcurrentPerformance:
         场景：100 个并发读取请求
         预期：响应时间稳定，无超时
         """
-        from backend.src.models.family_member import FamilyMember
+        from src.models.family_member import FamilyMember
 
         # 创建测试成员
         test_member = FamilyMember(
@@ -420,7 +420,7 @@ class TestConcurrentPerformance:
         场景：50 个并发写入请求
         预期：响应时间稳定，数据一致性保持
         """
-        from backend.src.models.family_member import FamilyMember
+        from src.models.family_member import FamilyMember
 
         family_tree_id = uuid.uuid4()
         created_by = uuid.uuid4()

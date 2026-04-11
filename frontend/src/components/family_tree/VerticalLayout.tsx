@@ -1,10 +1,31 @@
 import React from "react";
 
 interface VerticalLayoutProps {
-  generations: any[][];
+  data?: any;
+  generations?: any[][];
 }
 
-const VerticalLayout: React.FC<VerticalLayoutProps> = ({ generations }) => {
+function extractGenerations(data: any): any[][] {
+  if (!data) return [];
+  if (data.generations) {
+    return data.generations.map((g: any) => g.members || []);
+  }
+  if (data.nodes) {
+    const genMap = new Map<number, any[]>();
+    data.nodes.forEach((n: any) => {
+      const gen = n.generation || 1;
+      if (!genMap.has(gen)) genMap.set(gen, []);
+      genMap.get(gen)!.push(n);
+    });
+    return Array.from(genMap.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([, members]) => members);
+  }
+  return [];
+}
+
+const VerticalLayout: React.FC<VerticalLayoutProps> = ({ data, generations: generationsProp }) => {
+  const generations = generationsProp || extractGenerations(data);
   return (
     <div style={{ padding: "20px", overflowX: "auto" }}>
       {generations.map((generation, genIndex) => (

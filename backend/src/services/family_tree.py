@@ -5,12 +5,13 @@ Family tree service for CRUD operations and member management
 import structlog
 from typing import List, Optional, Dict, Any
 from datetime import datetime
+from sqlalchemy import select
 
-from backend.src.db.session_manager import get_db_session, get_engine
-from backend.src.models.family_tree import FamilyTree
-from backend.src.models.family_member import FamilyMember, Gender
-from backend.src.models.relationship import FamilyRelationship, RelationshipType
-from backend.src.models.audit_log import AuditLog, AuditAction
+from src.db.connection import get_db_session, get_engine
+from src.models.family_tree import FamilyTree
+from src.models.family_member import FamilyMember, Gender
+from src.models.relationship import FamilyRelationship, RelationshipType
+from src.models.audit_log import AuditLog, AuditAction
 
 logger = structlog.get_logger(__name__)
 
@@ -25,7 +26,7 @@ class FamilyTreeService:
     """
 
     @staticmethod
-    async def create_family_tree(
+    def create_family_tree(
         name: str,
         family_name: str,
         owner_id: str,
@@ -48,7 +49,6 @@ class FamilyTreeService:
         Raises:
             ValueError: If input validation fails
         """
-        # Validate input
         if not name or not name.strip():
             raise ValueError("Family tree name is required")
 
@@ -58,8 +58,7 @@ class FamilyTreeService:
         if privacy_level not in ["private", "family_only", "public"]:
             raise ValueError(f"Invalid privacy level: {privacy_level}")
 
-        async with get_db_session() as db:
-            # Create family tree object
+        with get_db_session() as db:
             family_tree = FamilyTree(
                 name=name,
                 family_name=family_name,
@@ -68,27 +67,26 @@ class FamilyTreeService:
                 privacy_level=privacy_level,
             )
 
-            # Add to database
             db.add(family_tree)
-            await db.commit()
-            await db.refresh(family_tree)
+            db.commit()
+            db.refresh(family_tree)
 
-            # Add audit log
             audit_log = AuditLog(
-                action=AuditAction.CREATE,
+                action_type=AuditAction.FAMILY_TREE_CREATE,
                 resource_type="family_tree",
                 resource_id=family_tree.id,
                 user_id=owner_id,
-                details=f"Created family tree: {name}",
+                action_details=f"Created family tree: {name}",
             )
             db.add(audit_log)
+            db.commit()
 
             logger.info(f"Created family tree: {name} (ID: {family_tree.id}) by user {owner_id}")
 
             return family_tree
 
     @staticmethod
-    async def get_family_tree(
+    def get_family_tree(
         family_tree_id: str,
         user_id: str,
     ) -> Optional[FamilyTree]:
@@ -105,10 +103,8 @@ class FamilyTreeService:
         Raises:
             PermissionError: If user doesn't have read permission
         """
-        async with get_db_session() as db:
-            # Query family tree
-            from sqlalchemy import select
-            result = await db.execute(
+        with get_db_session() as db:
+            result = db.execute(
                 select(FamilyTree)
                 .where(FamilyTree.id == family_tree_id)
             )
@@ -118,16 +114,11 @@ class FamilyTreeService:
                 logger.warning(f"Family tree not found: {family_tree_id}")
                 return None
 
-            # Permission check (in production, this would validate user permissions)
-            # For now, we'll skip permission check in non-production
-            # if family_tree.owner_id != user_id:
-            #     raise PermissionError("No access to this family tree")
-
             logger.debug(f"Retrieved family tree: {family_tree_id}")
             return family_tree
 
     @staticmethod
-    async def update_family_tree(
+    def update_family_tree(
         family_tree_id: str,
         user_id: str,
         **updates,
@@ -148,9 +139,8 @@ class FamilyTreeService:
             PermissionError: If user doesn't have write permission
             ValueError: If invalid privacy level
         """
-        async with get_db_session() as db:
-            # Query family tree
-            result = await db.execute(
+        with get_db_session() as db:
+            result = db.execute(
                 select(FamilyTree)
                 .where(FamilyTree.id == family_tree_id)
             )
@@ -160,12 +150,6 @@ class FamilyTreeService:
                 logger.warning(f"Family tree not found: {family_tree_id}")
                 return None
 
-            # Permission check (owner/admin can update, others need specific permission)
-            # For now, allow owner to update
-            # if family_tree.owner_id != user_id:
-            #     raise PermissionError("No permission to edit this family tree")
-
-            # Update fields
             if 'name' in updates:
                 family_tree.name = updates['name']
             if 'description' in updates:
@@ -176,27 +160,26 @@ class FamilyTreeService:
                     raise ValueError(f"Invalid privacy level: {new_level}")
                 family_tree.privacy_level = new_level
 
-            # Update timestamp
             family_tree.updated_at = datetime.utcnow()
 
-            await db.commit()
-            await db.refresh(family_tree)
+            db.commit()
+            db.refresh(family_tree)
 
-            # Add audit log
             audit_log = AuditLog(
-                action=AuditAction.UPDATE,
+                action_type=AuditAction.FAMILY_TREE_UPDATE,
                 resource_type="family_tree",
                 resource_id=family_tree.id,
                 user_id=user_id,
-                details=f"Updated: {list(updates.keys())}",
+                action_details=f"Updated: {list(updates.keys())}",
             )
             db.add(audit_log)
+            db.commit()
 
             logger.info(f"Updated family tree: {family_tree_id} by user {user_id}")
             return family_tree
 
     @staticmethod
-    async def delete_family_tree(
+    def delete_family_tree(
         family_tree_id: str,
         user_id: str,
     ) -> bool:
@@ -213,10 +196,8 @@ class FamilyTreeService:
         Raises:
             PermissionError: If user doesn't have delete permission
         """
-        async with get_db_session() as db:
-            # Query family tree
-            from sqlalchemy import select
-            result = await db.execute(
+        with get_db_session() as db:
+            result = db.execute(
                 select(FamilyTree)
                 .where(FamilyTree.id == family_tree_id)
             )
@@ -226,30 +207,28 @@ class FamilyTreeService:
                 logger.warning(f"Family tree not found: {family_tree_id}")
                 return False
 
-            # Permission check (only owner can delete)
             if family_tree.owner_id != user_id:
                 raise PermissionError("Only tree owner can delete this family tree")
 
-            # Soft delete
             family_tree.deleted_at = datetime.utcnow()
 
-            await db.commit()
+            db.commit()
 
-            # Add audit log
             audit_log = AuditLog(
-                action=AuditAction.DELETE,
+                action_type=AuditAction.FAMILY_TREE_DELETE,
                 resource_type="family_tree",
                 resource_id=family_tree.id,
                 user_id=user_id,
-                details=f"Soft deleted family tree: {family_tree.name}",
+                action_details=f"Soft deleted family tree: {family_tree.name}",
             )
             db.add(audit_log)
+            db.commit()
 
             logger.info(f"Deleted family tree: {family_tree_id} by user {user_id}")
             return True
 
     @staticmethod
-    async def get_family_trees_for_user(
+    def get_family_trees_for_user(
         user_id: str,
         skip: int = 0,
         limit: int = 20,
@@ -265,8 +244,7 @@ class FamilyTreeService:
         Returns:
             List[FamilyTree]: User's family trees
         """
-        async with get_db_session() as db:
-            # Build query with pagination
+        with get_db_session() as db:
             query = (
                 select(FamilyTree)
                 .where(FamilyTree.owner_id == user_id)
@@ -274,8 +252,7 @@ class FamilyTreeService:
                 .order_by(FamilyTree.created_at.desc())
             )
 
-            # Apply pagination
-            result = await db.execute(
+            result = db.execute(
                 query.offset(skip).limit(limit)
             )
             family_trees = result.scalars().all()
@@ -284,7 +261,7 @@ class FamilyTreeService:
             return family_trees
 
     @staticmethod
-    async def add_member(
+    def add_member(
         family_tree_id: str,
         user_id: str,
         member_data: Dict[str, Any],
@@ -305,53 +282,47 @@ class FamilyTreeService:
             ValueError: If member data validation fails
             PermissionError: If user doesn't have write permission
         """
-        # Validate input
         if not member_data.get('first_name') or not member_data.get('last_name'):
             raise ValueError("First name and last name are required")
 
         if not member_data.get('name'):
             raise ValueError("Name is required (full name)")
 
-        # Validate gender if provided
         if 'gender' in member_data:
             gender = member_data['gender']
             if gender not in ['male', 'female', 'other', 'unknown']:
                 raise ValueError(f"Invalid gender: {gender}")
 
-        async with get_db_session() as db:
-            # Create member object
+        with get_db_session() as db:
             member = FamilyMember(
                 family_tree_id=family_tree_id,
                 **member_data,
             )
 
-            # Add to database
             db.add(member)
-            await db.commit()
-            await db.refresh(member)
+            db.commit()
+            db.refresh(member)
 
-            # Update family tree member count
-            await db.execute(
+            db.execute(
                 select(FamilyTree)
                 .where(FamilyTree.id == family_tree_id)
             )
-            )
 
-            # Add audit log
             audit_log = AuditLog(
-                action=AuditAction.CREATE,
+                action_type=AuditAction.MEMBER_CREATE,
                 resource_type="member",
                 resource_id=member.id,
                 user_id=user_id,
-                details=f"Created member: {member.name}",
+                action_details=f"Created member: {member.name}",
             )
             db.add(audit_log)
+            db.commit()
 
             logger.info(f"Added member {member.name} (ID: {member.id}) to family tree {family_tree_id}")
             return member
 
     @staticmethod
-    async def create_relationship(
+    def create_relationship(
         family_tree_id: str,
         user_id: str,
         from_member_id: str,
@@ -376,40 +347,36 @@ class FamilyTreeService:
         Raises:
             ValueError: If validation fails
             PermissionError: If user doesn't have write permission
-            RelationshipValidationError: If relationship would create a cycle
         """
-        # Validate relationship type
         if relationship_type not in RelationshipType:
             raise ValueError(f"Invalid relationship type: {relationship_type}")
 
-        # Validate member IDs
         if from_member_id == to_member_id:
             raise ValueError("From and to member IDs cannot be the same")
 
-        async with get_db_session() as db:
-            # Create relationship object
+        with get_db_session() as db:
             relationship = FamilyRelationship(
                 family_tree_id=family_tree_id,
                 from_member_id=from_member_id,
                 to_member_id=to_member_id,
                 relationship_type=relationship_type,
-                relationship_details=relationship_details,
+                notes=relationship_details,
+                created_by=user_id,
                 is_verified=False,
             )
 
-            # Add to database
             db.add(relationship)
-            await db.commit()
+            db.commit()
 
-            # Add audit log
             audit_log = AuditLog(
-                action=AuditAction.CREATE,
+                action_type=AuditAction.MEMBER_RELATIONSHIP_ADD,
                 resource_type="relationship",
-                resource_id=f"rel-{from_member_id}-{to_member_id}",
+                resource_id=relationship.id,
                 user_id=user_id,
-                details=f"Created {relationship_type.value} relationship between {from_member_id} and {to_member_id}",
+                action_details=f"Created {relationship_type.value} relationship between {from_member_id} and {to_member_id}",
             )
             db.add(audit_log)
+            db.commit()
 
             logger.info(f"Created relationship: {relationship_type.value} between {from_member_id} and {to_member_id}")
             return relationship

@@ -6,11 +6,11 @@ import pytest
 from unittest.mock import Mock, patch, AsyncMock
 from datetime import datetime, date
 
-from backend.src.services.family_tree import FamilyTreeService
-from backend.src.models.family_tree import FamilyTree, PrivacyLevel
-from backend.src.models.family_member import FamilyMember, Gender
-from backend.src.models.relationship import FamilyRelationship, RelationshipType
-from backend.src.models.audit_log import AuditLog, AuditAction
+from src.services.family_tree import FamilyTreeService
+from src.models.family_tree import FamilyTree, PrivacyLevel
+from src.models.family_member import FamilyMember, Gender
+from src.models.relationship import FamilyRelationship, RelationshipType
+from src.models.audit_log import AuditLog, AuditAction
 
 
 class TestFamilyTreeService:

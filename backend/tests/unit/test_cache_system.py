@@ -57,7 +57,7 @@ class TestCacheConsistency:
     @pytest.fixture
     def cache_instance(self):
         """创建缓存实例"""
-        from backend.src.utils.cache import ThreeTierCache
+        from src.utils.cache import ThreeTierCache
         from unittest.mock import Mock
 
         mock_redis = Mock()
@@ -310,7 +310,7 @@ class TestCachePerformance:
     @pytest.fixture
     def cache_instance(self):
         """创建缓存实例"""
-        from backend.src.utils.cache import ThreeTierCache
+        from src.utils.cache import ThreeTierCache
         from unittest.mock import Mock
 
         mock_redis = Mock()
@@ -402,7 +402,7 @@ class TestCacheDecorators:
     @pytest.mark.asyncio
     async def test_cached_decorator(self):
         """测试缓存装饰器"""
-        from backend.src.utils.cache import cached, get_cache
+        from src.utils.cache import cached, get_cache
         from unittest.mock import patch
 
         call_count = 0
@@ -431,7 +431,7 @@ class TestCacheDecorators:
     @pytest.mark.asyncio
     async def test_invalidate_cache_decorator(self):
         """测试缓存失效装饰器"""
-        from backend.src.utils.cache import invalidate_cache, get_cache
+        from src.utils.cache import invalidate_cache, get_cache
         from unittest.mock import patch, AsyncMock
 
         # 模拟缓存实例

@@ -6,8 +6,8 @@ import structlog
 from datetime import datetime, date
 from typing import List, Optional
 
-from backend.src.models.relationship import RelationshipType, FamilyRelationship
-from backend.src.models.family_member import FamilyMember
+from src.models.relationship import RelationshipType, FamilyRelationship
+from src.models.family_member import FamilyMember
 
 logger = structlog.get_logger(__name__)
 

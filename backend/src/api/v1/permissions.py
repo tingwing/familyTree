@@ -2,14 +2,15 @@
 Permissions API endpoints
 """
 
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, HTTPException, status, Depends, Query
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
-from backend.src.services.permissions import PermissionService
-from backend.src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
-from backend.src.api.middleware.auth import get_current_user
-from backend.src.db.connection import get_db_session
+from src.services.permissions import PermissionService
+from src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
+from src.models.user import User
+from src.api.middleware.auth import get_current_user
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1", tags=["Permissions"])
 
@@ -27,6 +28,7 @@ class CheckPermissionRequest(BaseModel):
 async def get_user_permissions(
     user_id: str,
     family_tree_id: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get all permissions for a user.
@@ -38,28 +40,15 @@ async def get_user_permissions(
     Returns:
         dict: User permissions
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Users can only view their own permissions (unless they're an admin)
-    # For now, we'll allow viewing own permissions only
     if str(current_user.id) != user_id:
-        # TODO: Add admin check to allow admins to view other users' permissions
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only view your own permissions"
         )
 
     try:
-        # Query database
         with get_db_session() as db:
             if family_tree_id:
-                # Get permissions for specific family tree
                 role = PermissionService.get_user_role(
                     db=db,
                     user_id=user_id,
@@ -79,7 +68,6 @@ async def get_user_permissions(
                     "permissions": permissions,
                 }
             else:
-                # Get all family trees user has access to
                 family_tree_roles = PermissionService.get_user_family_trees(
                     db=db,
                     user_id=user_id,
@@ -111,7 +99,10 @@ async def get_user_permissions(
 
 
 @router.post("/permissions/check")
-async def check_permission_endpoint(request: CheckPermissionRequest):
+async def check_permission_endpoint(
+    request: CheckPermissionRequest,
+    current_user: User = Depends(get_current_user),
+):
     """
     Check if user has permission for an operation.
 
@@ -121,16 +112,7 @@ async def check_permission_endpoint(request: CheckPermissionRequest):
     Returns:
         dict: Permission check result
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             has_permission = PermissionService.check_permission(
                 db=db,
@@ -160,6 +142,7 @@ async def assign_user_role(
     family_tree_id: str,
     user_id: str,
     request: AssignRoleRequest,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Assign or update user's role for a family tree.
@@ -172,18 +155,8 @@ async def assign_user_role(
     Returns:
         dict: Updated user role
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify admin has permission to manage permissions
             has_permission = PermissionService.check_permission(
                 db=db,
                 user_id=str(current_user.id),
@@ -196,7 +169,6 @@ async def assign_user_role(
                     detail="You don't have permission to manage roles for this family tree"
                 )
 
-            # Convert role string to enum
             try:
                 role = UserRole(request.role.lower())
             except ValueError:
@@ -205,7 +177,6 @@ async def assign_user_role(
                     detail=f"Invalid role: {request.role}"
                 )
 
-            # Assign role
             user_role = PermissionService.assign_role(
                 db=db,
                 family_tree_id=family_tree_id,
@@ -236,6 +207,7 @@ async def assign_user_role(
 async def revoke_user_role(
     family_tree_id: str,
     user_id: str,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Revoke user's role for a family tree.
@@ -247,18 +219,8 @@ async def revoke_user_role(
     Returns:
         dict: Success message
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify admin has permission to manage permissions
             has_permission = PermissionService.check_permission(
                 db=db,
                 user_id=str(current_user.id),
@@ -271,7 +233,6 @@ async def revoke_user_role(
                     detail="You don't have permission to revoke roles for this family tree"
                 )
 
-            # Revoke role
             PermissionService.revoke_role(
                 db=db,
                 family_tree_id=family_tree_id,
@@ -296,8 +257,9 @@ async def revoke_user_role(
 @router.get("/family-trees/{family_tree_id}/members")
 async def get_family_tree_members(
     family_tree_id: str,
+    current_user: User = Depends(get_current_user),
     skip: int = 0,
-    limit: int = Field(20, ge=1, le=100, description="Pagination limit"),
+    limit: int = Query(20, ge=1, le=100, description="Pagination limit"),
 ):
     """
     Get all members of a family tree with their roles.
@@ -310,18 +272,8 @@ async def get_family_tree_members(
     Returns:
         List[dict]: List of family tree members with roles
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify user has permission to view family tree members
             has_permission = PermissionService.check_permission(
                 db=db,
                 user_id=str(current_user.id),
@@ -334,7 +286,6 @@ async def get_family_tree_members(
                     detail="You don't have permission to view family tree members"
                 )
 
-            # Get family tree members
             members = PermissionService.get_family_tree_members(
                 db=db,
                 family_tree_id=family_tree_id,

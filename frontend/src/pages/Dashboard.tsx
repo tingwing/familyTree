@@ -19,6 +19,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getFamilyTrees } from "../services/family_trees";
+import { familyTreeKeys } from "../store/family_tree";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -30,7 +31,7 @@ const Dashboard: React.FC = () => {
     isLoading,
     error,
   } = useQuery({
-    queryKey: ["family-trees"],
+    queryKey: familyTreeKeys.all,
     queryFn: getFamilyTrees,
   });
 

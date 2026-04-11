@@ -2,7 +2,7 @@
 Services initialization
 """
 
-from backend.src.services.auth import (
+from src.services.auth import (
     hash_password,
     verify_password,
     create_access_token,
@@ -10,9 +10,9 @@ from backend.src.services.auth import (
     decode_token,
     verify_token,
 )
-from backend.src.services.join_request import JoinRequestService
-from backend.src.services.permissions import PermissionService
-from backend.src.services.notification import NotificationService
+from src.services.join_request import JoinRequestService
+from src.services.permissions import PermissionService
+from src.services.notification import NotificationService
 
 __all__ = [
     "hash_password",

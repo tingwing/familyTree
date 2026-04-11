@@ -8,9 +8,9 @@ from unittest.mock import Mock, patch, MagicMock
 from datetime import datetime, timedelta
 import uuid
 
-from backend.src.main import app
-from backend.src.models.family_tree import FamilyTree, PrivacyLevel
-from backend.src.models.user import User
+from src.main import app
+from src.models.family_tree import FamilyTree, PrivacyLevel
+from src.models.user import User
 
 
 class TestFamilyTreesAPI:

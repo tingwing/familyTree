@@ -2,15 +2,16 @@
 Visualization API endpoints
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends, Query
 from pydantic import BaseModel, Field
 from typing import Optional, List
 
-from backend.src.models.family_tree import FamilyTree
-from backend.src.models.family_member import FamilyMember
-from backend.src.models.relationship import FamilyRelationship, RelationshipType
-from backend.src.api.middleware.auth import get_current_user, check_permission
-from backend.src.db.connection import get_db_session
+from src.models.family_tree import FamilyTree
+from src.models.family_member import FamilyMember
+from src.models.relationship import FamilyRelationship, RelationshipType
+from src.models.user import User
+from src.api.middleware.auth import get_current_user
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1/family-trees", tags=["Visualizations"])
 
@@ -18,8 +19,9 @@ router = APIRouter(prefix="/api/v1/family-trees", tags=["Visualizations"])
 @router.get("/{family_tree_id}/visualization/hierarchical")
 async def get_hierarchical_visualization(
     family_tree_id: str,
+    current_user: User = Depends(get_current_user),
     root_member_id: Optional[str] = None,
-    max_depth: int = Field(5, ge=1, le=10, description="Maximum depth of tree to return"),
+    max_depth: int = Query(5, ge=1, le=10, description="Maximum depth of tree to return"),
 ):
     """
     Get hierarchical tree visualization data.
@@ -32,30 +34,8 @@ async def get_hierarchical_visualization(
     Returns:
         dict: Hierarchical tree data with nodes and edges
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="read_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to view this family tree"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify family tree exists
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
             if not tree:
                 raise HTTPException(
@@ -63,7 +43,6 @@ async def get_hierarchical_visualization(
                     detail="Family tree not found"
                 )
 
-            # Determine root member
             root = None
             if root_member_id:
                 root = db.query(FamilyMember).filter_by(
@@ -72,7 +51,6 @@ async def get_hierarchical_visualization(
                     deleted_at=None
                 ).first()
             else:
-                # Find member with lowest generation
                 root = db.query(FamilyMember).filter_by(
                     family_tree_id=family_tree_id,
                     deleted_at=None
@@ -84,24 +62,20 @@ async def get_hierarchical_visualization(
                     detail="No members found in family tree"
                 )
 
-            # Get all members
             members = db.query(FamilyMember).filter_by(
                 family_tree_id=family_tree_id,
                 deleted_at=None
             ).all()
 
-            # Get all relationships
             relationships = db.query(FamilyRelationship).filter_by(
                 family_tree_id=family_tree_id,
                 deleted_at=None
             ).all()
 
-            # Build node tree
             nodes = []
             edges = []
             member_map = {str(m.id): m for m in members}
 
-            # Add root node
             nodes.append({
                 "id": str(root.id),
                 "name": root.name,
@@ -114,7 +88,6 @@ async def get_hierarchical_visualization(
                 "depth": 0,
             })
 
-            # Add all other nodes
             for member in members:
                 if member.id != root.id:
                     nodes.append({
@@ -126,10 +99,9 @@ async def get_hierarchical_visualization(
                         "generation": member.generation,
                         "birth_date": member.birth_date.isoformat() if member.birth_date else None,
                         "display_name": member.display_name(),
-                        "depth": None,  # Calculate later
+                        "depth": None,
                     })
 
-            # Add edges
             for rel in relationships:
                 if rel.from_member_id in member_map and rel.to_member_id in member_map:
                     edges.append({
@@ -139,7 +111,6 @@ async def get_hierarchical_visualization(
                         "is_verified": rel.is_verified,
                     })
 
-            # Calculate depths for nodes
             depths = {str(root.id): 0}
             queue = [str(root.id)]
             max_generation = root.generation if root.generation else 0
@@ -151,25 +122,21 @@ async def get_hierarchical_visualization(
                 current_member = member_map.get(current)
 
                 if current_member:
-                    # Find children
                     for rel in relationships:
                         if str(rel.from_member_id) == current and rel.relationship_type in [RelationshipType.FATHER, RelationshipType.MOTHER]:
                             child_id = str(rel.to_member_id)
                             if child_id not in depths and current_depth + 1 <= max_depth:
                                 depths[child_id] = current_depth + 1
                                 queue.append(child_id)
-                                # Update generation stats
                                 child_member = member_map.get(child_id)
                                 if child_member:
                                     if child_member.generation:
                                         max_generation = max(max_generation, child_member.generation)
                                         min_generation = min(min_generation, child_member.generation)
 
-            # Update node depths
             for node in nodes:
                 node["depth"] = depths.get(node["id"], None)
 
-            # Count children
             children_count = {}
             for edge in edges:
                 parent = edge["from"]
@@ -188,7 +155,7 @@ async def get_hierarchical_visualization(
                 "total_edges": len(edges),
                 "max_generation": max_generation,
                 "min_generation": min_generation,
-                "max_depth": max_depths.values() if depths else 0,
+                "max_depth": max(depths.values()) if depths else 0,
             },
         }
 
@@ -204,8 +171,9 @@ async def get_hierarchical_visualization(
 @router.get("/{family_tree_id}/visualization/radial")
 async def get_radial_visualization(
     family_tree_id: str,
+    current_user: User = Depends(get_current_user),
     root_member_id: Optional[str] = None,
-    max_depth: int = Field(5, ge=1, le=10, description="Maximum depth of tree to return"),
+    max_depth: int = Query(5, ge=1, le=10, description="Maximum depth of tree to return"),
 ):
     """
     Get radial tree visualization data.
@@ -218,30 +186,8 @@ async def get_radial_visualization(
     Returns:
         dict: Radial tree data with nodes arranged circularly
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="read_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to view this family tree"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify family tree exists
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
             if not tree:
                 raise HTTPException(
@@ -249,18 +195,15 @@ async def get_radial_visualization(
                     detail="Family tree not found"
                 )
 
-            # Get hierarchical data first
             hierarchical_data = await get_hierarchical_visualization(
-                family_tree_id, root_member_id, max_depth
+                family_tree_id, current_user, root_member_id, max_depth
             )
 
-            # Convert to radial layout
             center_x, center_y = 400, 300
             base_radius = 80
             nodes = []
             edges = hierarchical_data["edges"]
 
-            # Position root at center
             root_id = hierarchical_data["root_member_id"]
             root_node = next(n for n in hierarchical_data["nodes"] if n["id"] == root_id)
             root_node.update({
@@ -271,7 +214,6 @@ async def get_radial_visualization(
             })
             nodes.append(root_node)
 
-            # Position other nodes radially
             node_by_depth = {}
             for node in hierarchical_data["nodes"]:
                 if node["id"] != root_id:
@@ -279,7 +221,6 @@ async def get_radial_visualization(
                     if depth > 0:
                         node_by_depth.setdefault(depth, []).append(node)
 
-            # Calculate positions for each depth
             for depth, depth_nodes in node_by_depth.items():
                 count = len(depth_nodes)
                 radius = base_radius * depth
@@ -319,8 +260,9 @@ async def get_radial_visualization(
 @router.get("/{family_tree_id}/visualization/vertical")
 async def get_vertical_visualization(
     family_tree_id: str,
+    current_user: User = Depends(get_current_user),
     root_member_id: Optional[str] = None,
-    max_depth: int = Field(5, ge=1, le=10, description="Maximum depth of tree to return"),
+    max_depth: int = Query(5, ge=1, le=10, description="Maximum depth of tree to return"),
 ):
     """
     Get traditional vertical layout visualization data.
@@ -333,74 +275,45 @@ async def get_vertical_visualization(
     Returns:
         dict: Vertical layout data with generations stacked vertically
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="read_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to view this family tree"
-        )
-
     try:
-        # Query database
-        with get_db_session() as db:
-            # Get hierarchical data first
-            hierarchical_data = await get_hierarchical_visualization(
-                family_tree_id, root_member_id, max_depth
-            )
+        hierarchical_data = await get_hierarchical_visualization(
+            family_tree_id, current_user, root_member_id, max_depth
+        )
 
-            # Organize by generation
-            generation_map = {}
-            for node in hierarchical_data["nodes"]:
-                gen = node["generation"] or 0
-                generation_map.setdefault(gen, []).append(node)
+        generation_map = {}
+        for node in hierarchical_data["nodes"]:
+            gen = node["generation"] or 0
+            generation_map.setdefault(gen, []).append(node)
 
-            # Calculate vertical positions
-            base_y = 100
-            y_step = 150
-            canvas_width = 800
-            center_x = canvas_width / 2
+        base_y = 100
+        y_step = 150
+        canvas_width = 800
 
-            generations = []
-            edges = hierarchical_data["edges"]
+        generations = []
+        edges = hierarchical_data["edges"]
 
-            for gen in sorted(generation_map.keys()):
-                gen_nodes = generation_map[gen]
-                count = len(gen_nodes)
-                x_step = canvas_width / (count + 1)
+        for gen in sorted(generation_map.keys()):
+            gen_nodes = generation_map[gen]
+            count = len(gen_nodes)
+            x_step = canvas_width / (count + 1)
 
-                members = []
-                for i, node in enumerate(gen_nodes):
-                    x = x_step * (i + 1)
-                    node.update({
-                        "x": x,
-                        "y": base_y + gen * y_step,
-                    })
-                    members.append({
-                        "id": node["id"],
-                        "name": node["name"],
-                        "gender": node["gender"],
-                        "x": x,
-                        "y": base_y + gen * y_step,
-                    })
-
-                generations.append({
-                    "level": gen,
-                    "y_position": base_y + gen * y_step,
-                    "members": members,
+            members = []
+            for i, node in enumerate(gen_nodes):
+                x = x_step * (i + 1)
+                node.update({"x": x, "y": base_y + gen * y_step})
+                members.append({
+                    "id": node["id"],
+                    "name": node["name"],
+                    "gender": node["gender"],
+                    "x": x,
+                    "y": base_y + gen * y_step,
                 })
+
+            generations.append({
+                "level": gen,
+                "y_position": base_y + gen * y_step,
+                "members": members,
+            })
 
         return {
             "format": "vertical",
@@ -425,8 +338,9 @@ async def get_vertical_visualization(
 @router.get("/{family_tree_id}/visualization/horizontal")
 async def get_horizontal_visualization(
     family_tree_id: str,
+    current_user: User = Depends(get_current_user),
     root_member_id: Optional[str] = None,
-    max_depth: int = Field(5, ge=1, le=10, description="Maximum depth of tree to return"),
+    max_depth: int = Query(5, ge=1, le=10, description="Maximum depth of tree to return"),
 ):
     """
     Get traditional horizontal layout visualization data.
@@ -439,74 +353,45 @@ async def get_horizontal_visualization(
     Returns:
         dict: Horizontal layout data with generations stacked horizontally
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="read_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to view this family tree"
-        )
-
     try:
-        # Query database
-        with get_db_session() as db:
-            # Get hierarchical data first
-            hierarchical_data = await get_hierarchical_visualization(
-                family_tree_id, root_member_id, max_depth
-            )
+        hierarchical_data = await get_hierarchical_visualization(
+            family_tree_id, current_user, root_member_id, max_depth
+        )
 
-            # Organize by generation
-            generation_map = {}
-            for node in hierarchical_data["nodes"]:
-                gen = node["generation"] or 0
-                generation_map.setdefault(gen, []).append(node)
+        generation_map = {}
+        for node in hierarchical_data["nodes"]:
+            gen = node["generation"] or 0
+            generation_map.setdefault(gen, []).append(node)
 
-            # Calculate horizontal positions
-            base_x = 100
-            x_step = 200
-            canvas_height = 600
-            center_y = canvas_height / 2
+        base_x = 100
+        x_step = 200
+        canvas_height = 600
 
-            generations = []
-            edges = hierarchical_data["edges"]
+        generations = []
+        edges = hierarchical_data["edges"]
 
-            for gen in sorted(generation_map.keys()):
-                gen_nodes = generation_map[gen]
-                count = len(gen_nodes)
-                y_step = canvas_height / (count + 1)
+        for gen in sorted(generation_map.keys()):
+            gen_nodes = generation_map[gen]
+            count = len(gen_nodes)
+            y_step = canvas_height / (count + 1)
 
-                members = []
-                for i, node in enumerate(gen_nodes):
-                    y = y_step * (i + 1)
-                    node.update({
-                        "x": base_x + gen * x_step,
-                        "y": y,
-                    })
-                    members.append({
-                        "id": node["id"],
-                        "name": node["name"],
-                        "gender": node["gender"],
-                        "x": base_x + gen * x_step,
-                        "y": y,
-                    })
-
-                generations.append({
-                    "level": gen,
-                    "x_position": base_x + gen * x_step,
-                    "members": members,
+            members = []
+            for i, node in enumerate(gen_nodes):
+                y = y_step * (i + 1)
+                node.update({"x": base_x + gen * x_step, "y": y})
+                members.append({
+                    "id": node["id"],
+                    "name": node["name"],
+                    "gender": node["gender"],
+                    "x": base_x + gen * x_step,
+                    "y": y,
                 })
+
+            generations.append({
+                "level": gen,
+                "x_position": base_x + gen * x_step,
+                "members": members,
+            })
 
         return {
             "format": "horizontal",
@@ -529,7 +414,10 @@ async def get_horizontal_visualization(
 
 
 @router.get("/{family_tree_id}/visualization/statistics")
-async def get_visualization_statistics(family_tree_id: str):
+async def get_visualization_statistics(
+    family_tree_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Get visualization statistics for a family tree.
 
@@ -539,30 +427,8 @@ async def get_visualization_statistics(family_tree_id: str):
     Returns:
         dict: Statistics including generation distribution, gender distribution, etc.
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="read_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to view this family tree"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify family tree exists
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
             if not tree:
                 raise HTTPException(
@@ -570,19 +436,16 @@ async def get_visualization_statistics(family_tree_id: str):
                     detail="Family tree not found"
                 )
 
-            # Get all members
             members = db.query(FamilyMember).filter_by(
                 family_tree_id=family_tree_id,
                 deleted_at=None
             ).all()
 
-            # Get all relationships
             relationships = db.query(FamilyRelationship).filter_by(
                 family_tree_id=family_tree_id,
                 deleted_at=None
             ).all()
 
-            # Calculate statistics
             total_members = len(members)
 
             if total_members == 0:
@@ -596,14 +459,12 @@ async def get_visualization_statistics(family_tree_id: str):
                     "youngest_member": None,
                 }
 
-            # Gender distribution
             gender_dist = {}
             for member in members:
                 if member.gender:
                     gender = member.gender.value
                     gender_dist[gender] = gender_dist.get(gender, 0) + 1
 
-            # Generation distribution
             gen_dist = {}
             generations_set = set()
             for member in members:
@@ -614,13 +475,11 @@ async def get_visualization_statistics(family_tree_id: str):
 
             total_generations = len(generations_set)
 
-            # Relationship type distribution
             rel_type_dist = {}
             for rel in relationships:
                 rel_type = rel.relationship_type.value
                 rel_type_dist[rel_type] = rel_type_dist.get(rel_type, 0) + 1
 
-            # Find oldest and youngest members
             oldest = None
             youngest = None
 

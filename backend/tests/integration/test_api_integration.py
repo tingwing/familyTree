@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 from unittest.mock import Mock, patch
 from datetime import datetime
 
-from backend.src.main import app
-from backend.src.models.family_tree import FamilyTree
-from backend.src.models.family_member import FamilyMember
-from backend.src.models.user import User
+from src.main import app
+from src.models.family_tree import FamilyTree
+from src.models.family_member import FamilyMember
+from src.models.user import User
 
 
 class TestFamilyTreeAPIIntegration:

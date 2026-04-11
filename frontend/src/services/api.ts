@@ -1,82 +1,41 @@
-import axios, { AxiosInstance, AxiosError } from "axios";
-import { useConfig } from "../contexts/ConfigContext";
+import axios from "axios";
 
-class ApiClient {
-  private client: AxiosInstance;
+const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "",
+  timeout: 10000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
 
-  constructor() {
-    const config = useConfig();
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
 
-    this.client = axios.create({
-      baseURL: config.apiUrl,
-      timeout: 10000,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      window.location.href = "/login";
+    }
 
-    // Request interceptor
-    this.client.interceptors.request.use(
-      (config) => {
-        // Add auth token if available
-        const token = localStorage.getItem("accessToken");
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-      },
-      (error) => {
-        return Promise.reject(error);
-      }
-    );
+    const errorMessage =
+      (error.response?.data as any)?.detail ||
+      (error.response?.data as any)?.message ||
+      error.message ||
+      "An error occurred";
 
-    // Response interceptor
-    this.client.interceptors.response.use(
-      (response) => response,
-      (error: AxiosError) => {
-        // Handle 401 unauthorized
-        if (error.response?.status === 401) {
-          // Clear token and redirect to login
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("refreshToken");
-          window.location.href = "/login";
-        }
+    return Promise.reject(new Error(errorMessage));
+  },
+);
 
-        // Handle other errors
-        const errorMessage =
-          error.response?.data?.detail ||
-          error.response?.data?.message ||
-          error.message ||
-          "An error occurred";
-
-        return Promise.reject(new Error(errorMessage));
-      }
-    );
-  }
-
-  get<T>(url: string, config?: object) {
-    return this.client.get<T>(url, config);
-  }
-
-  post<T>(url: string, data?: any, config?: object) {
-    return this.client.post<T>(url, data, config);
-  }
-
-  put<T>(url: string, data?: any, config?: object) {
-    return this.client.put<T>(url, data, config);
-  }
-
-  delete<T>(url: string, config?: object) {
-    return this.client.delete<T>(url, config);
-  }
-
-  patch<T>(url: string, data?: any, config?: object) {
-    return this.client.patch<T>(url, data, config);
-  }
-}
-
-// Export singleton instance
-export const apiClient = new ApiClient();
-
-// Export axios instance for direct use if needed
-export default apiClient.client;
+export default apiClient;

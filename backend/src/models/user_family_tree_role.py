@@ -2,13 +2,13 @@
 User Family Tree Role model
 """
 
-from sqlalchemy import Column, String, DateTime, Enum as SQLEnum
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, String, DateTime, Enum as SQLEnum, ForeignKey
+from sqlalchemy.orm import relationship
 from datetime import datetime
 import uuid
 import enum
 
-from backend.src.db.base import Base
+from src.db.connection import Base
 
 
 class UserRole(str, enum.Enum):
@@ -26,20 +26,26 @@ class UserFamilyTreeRole(Base):
     """
     __tablename__ = "user_family_tree_roles"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(UUID(as_uuid=True), nullable=False, index=True)
-    family_tree_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    family_tree_id = Column(String(36), ForeignKey("family_trees.id"), nullable=False, index=True)
 
     # Role assignment
     role = Column(SQLEnum(UserRole), nullable=False, default=UserRole.VIEWER, index=True)
 
     # Assignment metadata
-    assigned_by = Column(UUID(as_uuid=True), nullable=True)  # User who assigned this role
+    assigned_by = Column(String(36), ForeignKey("users.id"), nullable=True)  # User who assigned this role
     assigned_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
 
     # Timestamps
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    user = relationship("User", foreign_keys=[user_id])
+    # Note: family_tree relationship commented out to avoid circular import issues
+    # family_tree = relationship("FamilyTree", foreign_keys=[family_tree_id], backref="user_roles")
+    assigned_by_user = relationship("User", foreign_keys=[assigned_by])
 
     # Unique constraint: one role per user per family tree
     __table_args__ = (

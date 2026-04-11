@@ -2,46 +2,70 @@
 Alembic migration environment configuration
 """
 
-from logging.config import fileConfig
-from sqlalchemy import engine_from_config
+from sqlalchemy import engine_from_config, pool
 from alembic import context
+
+# Import settings and models
+from src.config.settings import settings
+from src.models import Base
 
 # Use the Alembic configuration from alembic.ini
 config = context.config
 
-# Create a custom script location
-script_location = config.get_main_option("script_location")
-config.set_main_option("script_location", "backend/src/db/migrations")
+# Set database URL from settings
+config.set_main_option("sqlalchemy.url", settings.database_url)
 
-# Set up the MetaData object
-target_metadata = engine_from_config().execute("SELECT current_schema()")
-
-# Import the database models for autogenerate support
-from backend.src.models import Base
+# Add your model's MetaData object here for 'autogenerate' support
 target_metadata = Base.metadata
 
-# Set up the migration context
-from alembic import op
-migration_context = op.MigrationContext(
-    config=config,
-    script_location=script_location,
-    target_metadata=target_metadata
-)
 
-def run_migrations_offline():
+def run_migrations_offline() -> None:
     """
-    Run migrations offline (for development).
+    Run migrations in 'offline' mode.
+
+    This configures the context with just a URL
+    and not an Engine, though an Engine is acceptable
+    here as well.  By skipping the Engine creation
+    we don't even need a DBAPI to be available.
+
+    Calls to context.execute() here emit the given string to the
+    script output.
     """
-    from alembic import command
+    url = config.get_main_option("sqlalchemy.url")
+    context.configure(
+        url=url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+    )
 
-    # Create a new migration
-    command.upgrade(migration_context, "head")
+    with context.begin_transaction():
+        context.run_migrations()
 
-    # Show current revision
-    command.current(migration_context)
 
-    # List all migrations
-    command.history(migration_context, verbose=True)
+def run_migrations_online() -> None:
+    """
+    Run migrations in 'online' mode.
 
-    # Generate a migration script
-    command.revision(migration_context, "autogenerate", "--message=Add new table")
+    In this scenario we need to create an Engine
+    and associate a connection with the context.
+    """
+    connectable = engine_from_config(
+        config.get_section(config.config_ini_section, {}),
+        prefix="sqlalchemy.",
+        poolclass=pool.NullPool,
+    )
+
+    with connectable.connect() as connection:
+        context.configure(
+            connection=connection, target_metadata=target_metadata
+        )
+
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()

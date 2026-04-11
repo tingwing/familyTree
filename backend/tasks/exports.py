@@ -9,8 +9,8 @@ from typing import Optional
 from celery import Celery, Task
 from celery.exceptions import Retry
 
-from backend.src.models.export_job import ExportJob, ExportJobStatus, ExportFormat, ExportQuality
-from backend.src.services.export import PDFExportService
+from src.models.export_job import ExportJob, ExportJobStatus, ExportFormat, ExportQuality
+from src.services.export import PDFExportService
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ class DatabaseTask(Task):
     @property
     def db(self):
         if self._db is None:
-            from backend.src.db.connection import get_db_session
+            from src.db.connection import get_db_session
             self._db = get_db_session()
         return self._db
 

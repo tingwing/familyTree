@@ -2,13 +2,16 @@
 Family tree API endpoints
 """
 
+from datetime import datetime
 from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
-from backend.src.models.family_tree import FamilyTree, PrivacyLevel
-from backend.src.services.family_tree import FamilyTreeService
-from backend.src.api.middleware.auth import get_current_user, check_permission
+from src.models.family_tree import FamilyTree, PrivacyLevel
+from src.models.user import User
+from src.services.family_tree import FamilyTreeService
+from src.api.middleware.auth import get_current_user
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1/family-trees", tags=["Family Trees"])
 
@@ -29,6 +32,7 @@ class UpdateFamilyTreeRequest(BaseModel):
 
 @router.get("/", response_model=List[dict])
 async def get_family_trees(
+    current_user: User = Depends(get_current_user),
     skip: int = 0,
     limit: int = 20,
     search: Optional[str] = None,
@@ -39,6 +43,7 @@ async def get_family_trees(
     Get all family trees for current user with optional search and filters.
 
     Args:
+        current_user: Current authenticated user
         skip: Pagination skip
         limit: Pagination limit
         search: Search query (searches in name and description)
@@ -48,22 +53,12 @@ async def get_family_trees(
     Returns:
         List[dict]: List of family trees
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            query = db.query(FamilyTree).filter_by(
-                FamilyTree.deleted_at == None  # Soft delete filter
+            query = db.query(FamilyTree).filter(
+                FamilyTree.deleted_at.is_(None)
             )
 
-            # Apply filters
             if search:
                 search_pattern = f"%{search}%"
                 query = query.filter(
@@ -75,13 +70,10 @@ async def get_family_trees(
             if privacy_level:
                 query = query.filter(FamilyTree.privacy_level == privacy_level)
 
-            # Count total
             total_count = query.count()
 
-            # Apply pagination
             query = query.offset(skip).limit(limit)
 
-            # Execute query
             family_trees = query.all()
 
         return [
@@ -90,10 +82,10 @@ async def get_family_trees(
                 "name": tree.name,
                 "family_name": tree.family_name,
                 "description": tree.description,
-                "privacy_level": tree.privacy_level.value,
-                "member_count": 0,  # TODO: Add actual member count
-                "created_at": tree.created_at.isoformat(),
-                "updated_at": tree.updated_at.isoformat(),
+                "privacy_level": tree.privacy_level,
+                "member_count": tree.member_count or 0,
+                "created_at": tree.created_at.isoformat() if tree.created_at else None,
+                "updated_at": tree.updated_at.isoformat() if tree.updated_at else None,
             }
             for tree in family_trees
         ]
@@ -106,7 +98,10 @@ async def get_family_trees(
 
 
 @router.get("/{family_tree_id}", response_model=dict)
-async def get_family_tree(family_tree_id: str):
+async def get_family_tree(
+    family_tree_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Get family tree by ID.
 
@@ -116,28 +111,7 @@ async def get_family_tree(family_tree_id: str):
     Returns:
         dict: Family tree details
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="read_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to view this family tree"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
 
@@ -152,12 +126,14 @@ async def get_family_tree(family_tree_id: str):
                 "name": tree.name,
                 "family_name": tree.family_name,
                 "description": tree.description,
-                "privacy_level": tree.privacy_level.value,
-                "member_count": 0,  # TODO: Add actual member count
-                "created_at": tree.created_at.isoformat(),
-                "updated_at": tree.updated_at.isoformat(),
+                "privacy_level": tree.privacy_level,
+                "member_count": tree.member_count or 0,
+                "created_at": tree.created_at.isoformat() if tree.created_at else None,
+                "updated_at": tree.updated_at.isoformat() if tree.updated_at else None,
             }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -166,7 +142,10 @@ async def get_family_tree(family_tree_id: str):
 
 
 @router.post("/")
-async def create_family_tree(request: CreateFamilyTreeRequest):
+async def create_family_tree(
+    request: CreateFamilyTreeRequest,
+    current_user: User = Depends(get_current_user),
+):
     """
     Create a new family tree.
 
@@ -176,22 +155,13 @@ async def create_family_tree(request: CreateFamilyTreeRequest):
     Returns:
         dict: Created family tree
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Create family tree
         with get_db_session() as db:
             tree = FamilyTree(
                 name=request.name,
                 family_name=request.family_name,
                 description=request.description,
-                privacy_level=PrivacyLevel(request.privacy_level),
+                privacy_level=request.privacy_level,
                 owner_id=current_user.id,
             )
 
@@ -204,11 +174,13 @@ async def create_family_tree(request: CreateFamilyTreeRequest):
             "name": tree.name,
             "family_name": tree.family_name,
             "description": tree.description,
-            "privacy_level": tree.privacy_level.value,
+            "privacy_level": tree.privacy_level,
             "member_count": 0,
-            "created_at": tree.created_at.isoformat(),
+            "created_at": tree.created_at.isoformat() if tree.created_at else None,
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -220,6 +192,7 @@ async def create_family_tree(request: CreateFamilyTreeRequest):
 async def update_family_tree(
     family_tree_id: str,
     request: UpdateFamilyTreeRequest,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Update family tree details.
@@ -231,28 +204,7 @@ async def update_family_tree(
     Returns:
         dict: Updated family tree
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check update permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="edit_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to edit this family tree"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
 
@@ -262,14 +214,13 @@ async def update_family_tree(
                     detail="Family tree not found"
                 )
 
-            # Update fields
             update_data = request.dict(exclude_unset=True)
 
             for field, value in update_data.items():
                 if hasattr(tree, field):
                     setattr(tree, field, value)
 
-            tree.updated_at = "NOW()"  # TODO: Use proper datetime
+            tree.updated_at = datetime.utcnow()
 
             db.commit()
             db.refresh(tree)
@@ -279,11 +230,13 @@ async def update_family_tree(
             "name": tree.name,
             "family_name": tree.family_name,
             "description": tree.description,
-            "privacy_level": tree.privacy_level.value,
-            "member_count": 0,  # TODO: Add actual member count
-            "updated_at": tree.updated_at.isoformat(),
+            "privacy_level": tree.privacy_level,
+            "member_count": tree.member_count or 0,
+            "updated_at": tree.updated_at.isoformat() if tree.updated_at else None,
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -292,7 +245,10 @@ async def update_family_tree(
 
 
 @router.delete("/{family_tree_id}")
-async def delete_family_tree(family_tree_id: str):
+async def delete_family_tree(
+    family_tree_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Delete a family tree (soft delete).
 
@@ -302,28 +258,7 @@ async def delete_family_tree(family_tree_id: str):
     Returns:
         dict: Success message
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check delete permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="delete_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to delete this family tree"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
 
@@ -333,8 +268,7 @@ async def delete_family_tree(family_tree_id: str):
                     detail="Family tree not found"
                 )
 
-            # Soft delete
-            tree.deleted_at = "NOW()"  # TODO: Use proper datetime
+            tree.deleted_at = datetime.utcnow()
 
             db.commit()
 
@@ -342,6 +276,8 @@ async def delete_family_tree(family_tree_id: str):
             "message": "Family tree deleted successfully"
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

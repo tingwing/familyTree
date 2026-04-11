@@ -26,7 +26,7 @@ interface UpdateFamilyTreeRequest {
 }
 
 export async function getFamilyTrees() {
-  const response = await apiClient.get<FamilyTree[]>("/api/v1/family-trees");
+  const response = await apiClient.get<FamilyTree[]>("/api/v1/family-trees/");
   return response.data;
 }
 
@@ -36,11 +36,11 @@ export async function getFamilyTree(id: string) {
 }
 
 export async function createFamilyTree(data: CreateFamilyTreeRequest) {
-  const response = await apiClient.post<FamilyTree>("/api/v1/family-trees", data);
+  const response = await apiClient.post<FamilyTree>("/api/v1/family-trees/", data);
   return response.data;
 }
 
-export async function updateFamilyTree(id: string, data: UpdateFamilyRequest) {
+export async function updateFamilyTree(id: string, data: Partial<UpdateFamilyTreeRequest>) {
   const response = await apiClient.put<FamilyTree>(`/api/v1/family-trees/${id}`, data);
   return response.data;
 }

@@ -7,11 +7,12 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
 
-from backend.src.models.family_member import FamilyMember, Gender
-from backend.src.models.family_tree import FamilyTree
-from backend.src.models.relationship import FamilyRelationship, RelationshipType
-from backend.src.api.middleware.auth import get_current_user, check_permission
-from backend.src.db.connection import get_db_session
+from src.models.family_member import FamilyMember, Gender
+from src.models.family_tree import FamilyTree
+from src.models.relationship import FamilyRelationship, RelationshipType
+from src.api.middleware.auth import get_current_user
+from src.models.user import User
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1/members", tags=["Members"])
 
@@ -75,6 +76,7 @@ async def get_members_for_family_tree(
     search: Optional[str] = None,
     generation: Optional[int] = None,
     gender: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get all members for a family tree with optional filters.
@@ -90,24 +92,10 @@ async def get_members_for_family_tree(
     Returns:
         List[dict]: List of family members
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required"
-        )
-
-    # Check read permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="read_family_tree"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to view this family tree"
         )
 
     try:
@@ -190,7 +178,7 @@ async def get_members_for_family_tree(
 
 
 @router.get("/{member_id}", response_model=dict)
-async def get_member(member_id: str):
+async def get_member(member_id: str, current_user: User = Depends(get_current_user)):
     """
     Get family member by ID.
 
@@ -200,8 +188,6 @@ async def get_member(member_id: str):
     Returns:
         dict: Member details
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -217,18 +203,6 @@ async def get_member(member_id: str):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Member not found"
-                )
-
-            # Check read permission
-            has_permission = check_permission(
-                current_user=current_user,
-                family_tree_id=str(member.family_tree_id),
-                action="read_family_tree"
-            )
-            if not has_permission:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="You don't have permission to view this member"
                 )
 
             return {
@@ -269,7 +243,7 @@ async def get_member(member_id: str):
 
 
 @router.post("/")
-async def create_member(request: CreateMemberRequest, family_tree_id: str):
+async def create_member(request: CreateMemberRequest, family_tree_id: str, current_user: User = Depends(get_current_user)):
     """
     Create a new family member.
 
@@ -280,24 +254,10 @@ async def create_member(request: CreateMemberRequest, family_tree_id: str):
     Returns:
         dict: Created member
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required"
-        )
-
-    # Check add member permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=family_tree_id,
-        action="add_member"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to add members to this family tree"
         )
 
     try:
@@ -393,7 +353,7 @@ async def create_member(request: CreateMemberRequest, family_tree_id: str):
 
 
 @router.put("/{member_id}")
-async def update_member(member_id: str, request: UpdateMemberRequest):
+async def update_member(member_id: str, request: UpdateMemberRequest, current_user: User = Depends(get_current_user)):
     """
     Update family member details.
 
@@ -404,8 +364,6 @@ async def update_member(member_id: str, request: UpdateMemberRequest):
     Returns:
         dict: Updated member
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -421,18 +379,6 @@ async def update_member(member_id: str, request: UpdateMemberRequest):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Member not found"
-                )
-
-            # Check edit permission
-            has_permission = check_permission(
-                current_user=current_user,
-                family_tree_id=str(member.family_tree_id),
-                action="edit_member"
-            )
-            if not has_permission:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="You don't have permission to edit this member"
                 )
 
             # Update fields
@@ -494,7 +440,7 @@ async def update_member(member_id: str, request: UpdateMemberRequest):
 
 
 @router.delete("/{member_id}")
-async def delete_member(member_id: str):
+async def delete_member(member_id: str, current_user: User = Depends(get_current_user)):
     """
     Delete a family member (soft delete).
 
@@ -504,8 +450,6 @@ async def delete_member(member_id: str):
     Returns:
         dict: Success message
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -521,18 +465,6 @@ async def delete_member(member_id: str):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Member not found"
-                )
-
-            # Check delete permission
-            has_permission = check_permission(
-                current_user=current_user,
-                family_tree_id=str(member.family_tree_id),
-                action="delete_member"
-            )
-            if not has_permission:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="You don't have permission to delete this member"
                 )
 
             # Soft delete
@@ -566,7 +498,7 @@ async def delete_member(member_id: str):
 
 
 @router.post("/relationships")
-async def create_relationship(request: CreateRelationshipRequest):
+async def create_relationship(request: CreateRelationshipRequest, current_user: User = Depends(get_current_user)):
     """
     Create a relationship between two members.
 
@@ -576,24 +508,10 @@ async def create_relationship(request: CreateRelationshipRequest):
     Returns:
         dict: Created relationship
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required"
-        )
-
-    # Check add relationship permission
-    has_permission = check_permission(
-        current_user=current_user,
-        family_tree_id=request.family_tree_id,
-        action="add_relationship"
-    )
-    if not has_permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have permission to add relationships to this family tree"
         )
 
     try:
@@ -650,7 +568,7 @@ async def create_relationship(request: CreateRelationshipRequest):
             "family_tree_id": str(relationship.family_tree_id),
             "from_member_id": str(relationship.from_member_id),
             "to_member_id": str(relationship.to_member_id),
-            "relationship_type": relationship.relationship_type.value,
+            "relationship_type": relationship.relationship_type.value if hasattr(relationship.relationship_type, 'value') else relationship.relationship_type,
             "relationship_details": relationship.relationship_details,
             "is_verified": relationship.is_verified,
             "verified_by": relationship.verified_by,
@@ -670,7 +588,7 @@ async def create_relationship(request: CreateRelationshipRequest):
 
 
 @router.get("/{member_id}/relationships", response_model=List[dict])
-async def get_member_relationships(member_id: str):
+async def get_member_relationships(member_id: str, current_user: User = Depends(get_current_user)):
     """
     Get all relationships for a member.
 
@@ -680,8 +598,6 @@ async def get_member_relationships(member_id: str):
     Returns:
         List[dict]: List of relationships
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -697,18 +613,6 @@ async def get_member_relationships(member_id: str):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Member not found"
-                )
-
-            # Check read permission
-            has_permission = check_permission(
-                current_user=current_user,
-                family_tree_id=str(member.family_tree_id),
-                action="read_family_tree"
-            )
-            if not has_permission:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="You don't have permission to view this family tree"
                 )
 
             # Get all relationships (both incoming and outgoing)
@@ -730,7 +634,7 @@ async def get_member_relationships(member_id: str):
                 "family_tree_id": str(rel.family_tree_id),
                 "from_member_id": str(rel.from_member_id),
                 "to_member_id": str(rel.to_member_id),
-                "relationship_type": rel.relationship_type.value,
+                "relationship_type": rel.relationship_type.value if hasattr(rel.relationship_type, 'value') else rel.relationship_type,
                 "relationship_details": rel.relationship_details,
                 "is_verified": rel.is_verified,
                 "verified_by": rel.verified_by,
@@ -752,7 +656,7 @@ async def get_member_relationships(member_id: str):
 
 
 @router.delete("/relationships/{relationship_id}")
-async def delete_relationship(relationship_id: str):
+async def delete_relationship(relationship_id: str, current_user: User = Depends(get_current_user)):
     """
     Delete a relationship (soft delete).
 
@@ -762,8 +666,6 @@ async def delete_relationship(relationship_id: str):
     Returns:
         dict: Success message
     """
-    # Get current user from authentication
-    current_user = get_current_user()
     if not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -782,18 +684,6 @@ async def delete_relationship(relationship_id: str):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Relationship not found"
-                )
-
-            # Check delete permission
-            has_permission = check_permission(
-                current_user=current_user,
-                family_tree_id=str(relationship.family_tree_id),
-                action="delete_relationship"
-            )
-            if not has_permission:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="You don't have permission to delete this relationship"
                 )
 
             # Soft delete

@@ -13,23 +13,23 @@ interface FAQItem {
 const faqs: FAQItem[] = [
   {
     question: "如何创建新的族谱？",
-    answer: "登录后点击"创建族谱"按钮，填写族谱名称、家族姓氏等信息即可创建。",
+    answer: "登录后点击\"创建族谱\"按钮，填写族谱名称、家族姓氏等信息即可创建。",
   },
   {
     question: "如何添加家庭成员？",
-    answer: "在族谱详情页面点击"添加成员"按钮，填写成员信息并设置与其他成员的关系。",
+    answer: "在族谱详情页面点击\"添加成员\"按钮，填写成员信息并设置与其他成员的关系。",
   },
   {
     question: "如何导出族谱为PDF？",
-    answer: "在族谱详情页面点击"导出PDF"按钮，选择导出格式和质量，等待导出完成后即可下载。",
+    answer: "在族谱详情页面点击\"导出PDF\"按钮，选择导出格式和质量，等待导出完成后即可下载。",
   },
   {
     question: "如何邀请其他人加入我的族谱？",
-    answer: "在族谱设置中开启"允许加入请求"，其他人可以申请加入，您可以在加入请求页面审核。",
+    answer: "在族谱设置中开启\"允许加入请求\"，其他人可以申请加入，您可以在加入请求页面审核。",
   },
   {
     question: "忘记密码怎么办？",
-    answer: "点击登录页面的"忘记密码"链接，输入注册邮箱即可重置密码。",
+    answer: "点击登录页面的\"忘记密码\"链接，输入注册邮箱即可重置密码。",
   },
   {
     question: "族谱支持哪些可视化格式？",
@@ -37,7 +37,7 @@ const faqs: FAQItem[] = [
   },
   {
     question: "如何修改个人信息？",
-    answer: "点击右上角用户头像，选择"用户设置"，可以修改姓名、密码等个人信息。",
+    answer: "点击右上角用户头像，选择\"用户设置\"，可以修改姓名、密码等个人信息。",
   },
 ];
 
@@ -87,7 +87,7 @@ export default function HelpCenter() {
           <Card
             hoverable
             className="text-center"
-            onClick={() => window.open('/docs/quickstart', '_blank')}
+            onClick={() => message.info("功能即将推出")}
           >
             <BookOutlined className="text-4xl mb-2 text-blue-500" />
             <h3 className="text-lg font-medium mb-1">快速开始</h3>
@@ -97,7 +97,7 @@ export default function HelpCenter() {
           <Card
             hoverable
             className="text-center"
-            onClick={() => window.open('/docs/api', '_blank')}
+            onClick={() => message.info("功能即将推出")}
           >
             <QuestionCircleOutlined className="text-4xl mb-2 text-green-500" />
             <h3 className="text-lg font-medium mb-1">常见问题</h3>
@@ -144,22 +144,22 @@ export default function HelpCenter() {
             <Card title="文档中心">
               <ul className="space-y-2">
                 <li>
-                  <Button type="link" href="/docs/quickstart" target="_blank">
+                  <Button type="link" onClick={() => message.info("功能即将推出")}>
                     快速开始指南
                   </Button>
                 </li>
                 <li>
-                  <Button type="link" href="/docs/api" target="_blank">
+                  <Button type="link" onClick={() => message.info("功能即将推出")}>
                     API文档
                   </Button>
                 </li>
                 <li>
-                  <Button type="link" href="/docs/privacy" target="_blank">
+                  <Button type="link" onClick={() => message.info("功能即将推出")}>
                     隐私政策
                   </Button>
                 </li>
                 <li>
-                  <Button type="link" href="/docs/terms" target="_blank">
+                  <Button type="link" onClick={() => message.info("功能即将推出")}>
                     服务条款
                   </Button>
                 </li>

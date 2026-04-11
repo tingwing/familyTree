@@ -10,11 +10,12 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    ForeignKey,
 )
-from sqlalchemy.dialects.postgresql import UUID, ARRAY
+import uuid
 import enum
 
-from backend.src.db.connection import Base
+from src.db.connection import Base
 
 
 class HistoryEventType(str, enum.Enum):
@@ -35,8 +36,8 @@ class FamilyHistoryEvent(Base):
 
     __tablename__ = "family_history_events"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=func.uuid_generate_v4())
-    family_tree_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    family_tree_id = Column(String(36), ForeignKey("family_trees.id"), nullable=False, index=True)
 
     # Event details
     title = Column(String(255), nullable=False)
@@ -46,13 +47,13 @@ class FamilyHistoryEvent(Base):
     location = Column(String(255), nullable=True)
 
     # Related members
-    related_member_ids = Column(ARRAY(UUID(as_uuid=True)), nullable=True)
+    related_member_ids = Column(Text, nullable=True)  # JSON string of member IDs
 
     # Media attachments
-    media_urls = Column(ARRAY(String(500)), nullable=True)
+    media_urls = Column(Text, nullable=True)  # JSON string of URLs
 
     # Creator information
-    created_by = Column(UUID(as_uuid=True), nullable=False, index=True)
+    created_by = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
     created_by_name = Column(String(255), nullable=True)
 
     # Timestamps

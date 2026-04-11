@@ -12,12 +12,13 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    ForeignKey,
 )
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
+import uuid
 import enum
 
-from backend.src.db.connection import Base
+from src.db.connection import Base
 
 
 class JoinRequestStatus(str, enum.Enum):
@@ -33,9 +34,9 @@ class JoinRequest(Base):
 
     __tablename__ = "join_requests"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=func.uuid_generate_v4())
-    family_tree_id = Column(UUID(as_uuid=True), nullable=False, index=True)
-    user_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    family_tree_id = Column(String(36), ForeignKey("family_trees.id"), nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
 
     # Request details
     status = Column(SQLEnum(JoinRequestStatus), nullable=False, default=JoinRequestStatus.PENDING)
@@ -45,7 +46,7 @@ class JoinRequest(Base):
     message = Column(Text, nullable=True)  # Additional message to admin
 
     # Approval/rejection details
-    approved_by = Column(UUID(as_uuid=True), nullable=True)
+    approved_by = Column(String(36), nullable=True)
     approved_at = Column(DateTime(timezone=True), nullable=True)
     rejection_reason = Column(String(500), nullable=True)
 
@@ -60,7 +61,9 @@ class JoinRequest(Base):
     deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships
-    family_tree = relationship("FamilyTree", backref="join_requests")
+    # Note: relationship("FamilyTree") commented out to avoid circular import issues
+    # family_tree = relationship("FamilyTree", backref="join_requests")
+    user = relationship("User", foreign_keys=[user_id])
 
     def __repr__(self) -> str:
         return (f"<JoinRequest(id={self.id}, "

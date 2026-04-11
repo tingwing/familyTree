@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Card, Button, Space, Table, Tag, Input, Select, Modal, message } from "antd";
 import { PlusOutlined, SearchOutlined, SettingOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from "@ant-design/icons";
-import { useFamilyTrees } from "../../store/family_tree";
+import { useFamilyTrees } from "@store/family_tree";
 import { useNavigate } from "react-router-dom";
 
 const FamilyTreeList: React.FC = () => {
@@ -26,7 +26,7 @@ const FamilyTreeList: React.FC = () => {
   };
 
   const handleEdit = (id: string) => {
-    navigate(`/family-trees/${id}/edit`);
+    navigate(`/family-trees/${id}/settings`);
   };
 
   const handleView = (id: string) => {
@@ -107,7 +107,7 @@ const FamilyTreeList: React.FC = () => {
   ];
 
   // Filter trees based on search and privacy
-  const filteredData = familyTrees.filter((tree: any) => {
+  const filteredData = (familyTrees ?? []).filter((tree: any) => {
     const matchSearch = !searchText || tree.name.toLowerCase().includes(searchText.toLowerCase());
     const matchFilter = filterType === "all" || tree.privacyLevel === filterType;
     return matchSearch && matchFilter;

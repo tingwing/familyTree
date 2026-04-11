@@ -19,42 +19,25 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-MANIFEST
 *.egg-info/
-dist-info/
-.venv/
+
+# Virtual Environments
 venv/
-ENV/
 env/
-
-# PyCharm
-.idea/
-
-# VS Code
-.vscode/
-*.code-workspace
-
-# Environment variables
+ENV/
+.venv/
 .env
-.env.*
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.venv
 
-# Allow example files for documentation purposes
-!.env.production.example
-!.gitlab-ci.yml.example
-
-# Logs
-*.log
-logs/
-*.log.*
-
-# Database
-*.db
-*.sqlite
-*.sqlite3
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.hypothesis/
+.mypy_cache/
+.pytest_cache/
 
 # Node.js / Frontend
 node_modules/
@@ -63,39 +46,70 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+dist/
+dist-ssr/
+*.local
+.nuxt/
+.cache/
+.parcel-cache/
 
-# Frontend build
-frontend/dist/
-frontend/build/
-frontend/.next/
-frontend/out/
-
-# Coverage
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-.hypothesis/
-.pytest_cache/
-
-# Docker
-*.pid
-*.seed
-*.pid.lock
-
-# Temporary files
-*.tmp
-*.temp
+# IDEs
+.vscode/
+.idea/
 *.swp
 *.swo
 *~
-
-# OS specific
 .DS_Store
+
+# Logs
+*.log
+logs/
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
-Desktop.ini
+
+# Build outputs
+build/
+*.tgz
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup files
+*.bak
+*.backup
+
+# Coverage
+coverage/
+*.lcov
+
+# Docker
+.dockerignore
+
+# Cache
+.cache/
+.parcel-cache/
+
+# Secrets (should never be committed)
+*.key
+*.pem
+*.crt
+secrets/

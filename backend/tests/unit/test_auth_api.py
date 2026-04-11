@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 from unittest.mock import Mock, patch
 from datetime import datetime
 
-from backend.src.main import app
-from backend.src.models.user import User
+from src.main import app
+from src.models.user import User
 
 
 class TestAuthAPI:

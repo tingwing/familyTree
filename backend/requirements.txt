@@ -8,14 +8,16 @@ pydantic-settings==2.1.0
 sqlalchemy==2.0.25
 alembic==1.13.1
 asyncpg==0.29.0
+psycopg2-binary==2.9.9
 
 # Authentication
-python-jose[cryptography]==3.3.0
+python-jose[cryptography]>=3.3.0
 passlib[bcrypt]==1.7.4
 python-multipart==0.0.6
 
 # Configuration
 python-dotenv==1.0.0
+email-validator==2.1.0
 
 # Logging
 structlog==23.2.0
@@ -40,3 +42,7 @@ ipdb==0.13.13
 
 # Async Support
 aiofiles==23.2.1
+
+# Export (PDF generation)
+reportlab==4.4.10
+redis==7.4.0

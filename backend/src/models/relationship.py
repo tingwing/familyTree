@@ -2,20 +2,14 @@
 FamilyRelationship model and related schemas
 """
 
-from datetime import datetime
+import uuid
+from datetime import datetime, date
 from typing import Optional
-from sqlalchemy import (
-    Column,
-    DateTime,
-    Enum as SQLEnum,
-    String,
-    func,
-)
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, Date, DateTime, String, func, Enum as SQLEnum, Text, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
-import enum
 
-from backend.src.db.connection import Base
+from src.db.connection import Base
+import enum
 
 
 class RelationshipType(str, enum.Enum):
@@ -32,58 +26,29 @@ class FamilyRelationship(Base):
 
     __tablename__ = "family_relationships"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=func.uuid_generate_v4())
-    family_tree_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
 
-    # Relationship endpoints
-    from_member_id = Column(UUID(as_uuid=True), nullable=False, index=True)
-    to_member_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    # Foreign keys
+    family_tree_id = Column(String(36), ForeignKey("family_trees.id"), nullable=False, index=True)
+    created_by = Column(String(36), ForeignKey("users.id"), nullable=False)
 
-    # Relationship type and details
-    relationship_type = Column(SQLEnum(RelationshipType), nullable=False)
-    relationship_details = Column(String(255), nullable=True)  # e.g., "eldest son", "adopted"
+    # Relationship fields
+    from_member_id = Column(String(36), ForeignKey("family_members.id"), nullable=False)
+    to_member_id = Column(String(36), ForeignKey("family_members.id"), nullable=False)
+    spouse_id = Column(String(36), ForeignKey("family_members.id"), nullable=True)
+    relationship_type = Column(String(20), nullable=False)
 
-    # Validation status
-    is_verified = Column(Boolean, default=False, nullable=False)  # For manual verification
-    verified_by = Column(String(255), nullable=True)  # Who verified this relationship
-    verified_at = Column(DateTime(timezone=True), nullable=True)
-
-    # Notes
-    notes = Column(String(1000), nullable=True)
-
-    # Timestamps
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
-
-    # Soft delete
+    # Metadata
+    start_date = Column(Date, nullable=True)
+    end_date = Column(Date, nullable=True)
+    notes = Column(Text, nullable=True)
+    is_verified = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.utcnow())
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.utcnow(), onupdate=lambda: datetime.utcnow())
     deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships
-    from_member = relationship(
-        "FamilyMember",
-        foreign_keys=[from_member_id],
-        backref="outgoing_relationships"
-    )
-    to_member = relationship(
-        "FamilyMember",
-        foreign_keys=[to_member_id],
-        backref="incoming_relationships"
-    )
-
-    def __repr__(self) -> str:
-        return (f"<FamilyRelationship(id={self.id}, "
-                f"from_member_id={self.from_member_id}, "
-                f"to_member_id={self.to_member_id}, "
-                f"type={self.relationship_type})>")
-
-    def is_parent_child_relationship(self) -> bool:
-        """Check if this is a parent-child relationship"""
-        return self.relationship_type in [RelationshipType.FATHER, RelationshipType.MOTHER, RelationshipType.CHILD]
-
-    def is_spouse_relationship(self) -> bool:
-        """Check if this is a spouse relationship"""
-        return self.relationship_type == RelationshipType.SPOUSE
-
-    def is_sibling_relationship(self) -> bool:
-        """Check if this is a sibling relationship"""
-        return self.relationship_type == RelationshipType.SIBLING
+    from_tree = relationship("FamilyMember", foreign_keys=[from_member_id])
+    to_tree = relationship("FamilyMember", foreign_keys=[to_member_id])
+    spouse = relationship("FamilyMember", foreign_keys=[spouse_id])
+    created_by_user = relationship("User", foreign_keys=[created_by])

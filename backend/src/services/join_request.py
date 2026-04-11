@@ -6,8 +6,8 @@ from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
 
-from backend.src.models.join_request import JoinRequest, JoinRequestStatus
-from backend.src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
+from src.models.join_request import JoinRequest, JoinRequestStatus
+from src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
 
 
 class JoinRequestService:
@@ -52,7 +52,7 @@ class JoinRequestService:
         join_request = JoinRequest(
             family_tree_id=family_tree_id,
             user_id=user_id,
-            relationship_info=relationship_info,
+            relationship_description=relationship_info,
             message=message,
             status=JoinRequestStatus.PENDING,
         )

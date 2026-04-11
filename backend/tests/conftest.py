@@ -8,18 +8,27 @@ from unittest.mock import Mock, AsyncMock, patch
 from datetime import datetime
 import uuid
 
-from backend.src.models.user import User
-from backend.src.models.family_tree import FamilyTree
-from backend.src.models.family_member import FamilyMember
+import sys
+import os
 
+# Add backend/src to Python path
+backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
+if backend_path not in sys.path:
+    sys.path.insert(0, backend_path)
+
+from src.models.user import User
+from src.models.family_tree import FamilyTree
+from src.models.family_member import FamilyMember
+from src.models.relationship import FamilyRelationship
+from src.db.connection import Base, get_db_session
+from src.config.settings import settings
 
 @pytest.fixture
 def client():
-    """Create a test client for the FastAPI app"""
+    """Create a test client for FastAPI app"""
     from fastapi.testclient import TestClient
-    from backend.src.main import app
+    from src.main import app
     return TestClient(app)
-
 
 @pytest.fixture
 def mock_authenticated_user():
@@ -37,7 +46,6 @@ def mock_authenticated_user():
         subscription_tier="free",
     )
 
-
 @pytest.fixture
 def mock_database_session():
     """Create a mock database session"""
@@ -45,13 +53,11 @@ def mock_database_session():
     session.query = Mock()
     session.add = Mock()
     session.commit = Mock()
-    session.refresh = Mock()
-    session.delete = Mock()
     session.flush = Mock()
+    session.delete = Mock()
     session.__enter__ = Mock(return_value=session)
     session.__exit__ = Mock(return_value=None)
     return session
-
 
 @pytest.fixture
 def mock_family_tree():
@@ -59,7 +65,6 @@ def mock_family_tree():
     return FamilyTree(
         id=str(uuid.uuid4()),
         name="测试族谱",
-        family_name="张",
         description="这是一个测试族谱",
         privacy_level="private",
         owner_id="test-user-id",
@@ -70,7 +75,6 @@ def mock_family_tree():
         updated_at=datetime.now(),
     )
 
-
 @pytest.fixture
 def mock_family_member():
     """Create a mock family member"""
@@ -78,32 +82,18 @@ def mock_family_member():
         id=str(uuid.uuid4()),
         family_tree_id="test-tree-id",
         first_name="三",
-        last_name="张",
+        last_name="张三",
         name="张三",
         gender="male",
         generation=1,
-        birth_date=datetime(1990, 1, 1),
+        birth_date=datetime.date(1990, 1, 1),
     )
-
-
-# Mock database context manager
-@pytest.fixture
-def mock_get_db_session():
-    """Create a mock get_db_session function"""
-    with patch('backend.src.api.middleware.auth.get_current_user') as mock_user:
-        mock_user.return_value = mock_authenticated_user()
-
-        with patch('backend.src.db.connection.get_db_session') as mock_session:
-            mock_session.return_value = mock_database_session()
-            yield mock_database_session()
-
 
 # Event loop for async tests
 @pytest.fixture
 def event_loop_policy():
     """Event loop policy for async tests"""
     return asyncio.get_event_loop_policy()
-
 
 # Quality gates configuration
 @pytest.fixture
@@ -129,5 +119,5 @@ def quality_gates_config():
         "security_vulnerabilities": {
             "maximum": 0,
             "description": "不能有高危安全漏洞"
-        }
+        },
     }

@@ -56,9 +56,9 @@ export async function getUserPermissions(
   const queryParams = new URLSearchParams();
   if (familyTreeId) queryParams.append("family_tree_id", familyTreeId);
 
-  const response = await apiClient.get<UserPermissionsResponse>(
-    `/api/v1/users/${userId}/permissions${queryParams.toString()}`
-  );
+  const queryString = queryParams.toString();
+  const url = `/api/v1/users/${userId}/permissions${queryString ? '?' + queryString : ''}`;
+  const response = await apiClient.get<UserPermissionsResponse>(url);
   return response.data;
 }
 

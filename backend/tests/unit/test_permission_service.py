@@ -6,8 +6,8 @@ import pytest
 from unittest.mock import Mock, patch, AsyncMock
 from datetime import datetime
 
-from backend.src.services.permissions import PermissionService
-from backend.src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
+from src.services.permissions import PermissionService
+from src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
 
 
 class TestPermissionService:

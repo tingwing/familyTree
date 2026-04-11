@@ -14,12 +14,13 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    ForeignKey,
 )
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
+import uuid
 import enum
 
-from backend.src.db.connection import Base
+from src.db.connection import Base
 
 
 class Gender(str, enum.Enum):
@@ -35,8 +36,9 @@ class FamilyMember(Base):
 
     __tablename__ = "family_members"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=func.uuid_generate_v4())
-    family_tree_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    family_tree_id = Column(String(36), ForeignKey("family_trees.id"), nullable=False, index=True)
+    created_by = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
 
     # Personal information
     first_name = Column(String(100), nullable=False)
@@ -70,7 +72,9 @@ class FamilyMember(Base):
     deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships
-    family_tree = relationship("FamilyTree", backref="members")
+    # Note: family_tree relationship commented out to avoid circular import issues
+    # family_tree = relationship("FamilyTree", backref="members")
+    created_by_user = relationship("User", foreign_keys=[created_by])
 
     def __repr__(self) -> str:
         return f"<FamilyMember(id={self.id}, name={self.name}, family_tree_id={self.family_tree_id})>"

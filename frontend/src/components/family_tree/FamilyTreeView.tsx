@@ -97,13 +97,20 @@ const FamilyTreeView: React.FC<FamilyTreeViewProps> = ({ familyTreeId }) => {
       setIsLoading(false);
     }
 
-    if (
+    const currentError =
       (currentFormat === "hierarchical" && hierarchicalError) ||
       (currentFormat === "radial" && radialError) ||
       (currentFormat === "vertical" && verticalError) ||
-      (currentFormat === "horizontal" && horizontalError)
-    ) {
-      setError("Failed to load visualization data");
+      (currentFormat === "horizontal" && horizontalError);
+
+    if (currentError) {
+      const errMsg = (currentError as any)?.message || "";
+      if (errMsg.includes("No members found") || errMsg.includes("Not Found")) {
+        setData(null);
+        setError(null);
+      } else {
+        setError("加载可视化数据失败");
+      }
       setIsLoading(false);
     }
   }, [
@@ -215,6 +222,12 @@ const FamilyTreeView: React.FC<FamilyTreeViewProps> = ({ familyTreeId }) => {
       ) : error ? (
         <div style={{ textAlign: "center", padding: "40px" }}>
           <Text type="danger">加载失败: {error}</Text>
+        </div>
+      ) : !data || (data.nodes && data.nodes.length === 0) ? (
+        <div style={{ textAlign: "center", padding: "60px 20px" }}>
+          <Text type="secondary" style={{ fontSize: 16 }}>
+            该族谱暂无成员，请先在"成员列表"中添加成员
+          </Text>
         </div>
       ) : (
         <div

@@ -3,15 +3,16 @@ Export API endpoints
 """
 
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, status, Response
+from fastapi import APIRouter, HTTPException, status, Depends, Response
 from pydantic import BaseModel, Field
 from typing import Optional
 import uuid
 
-from backend.src.models.export_job import ExportJob, ExportJobStatus, ExportFormat, ExportQuality
-from backend.src.models.family_tree import FamilyTree
-from backend.src.api.middleware.auth import get_current_user, check_permission
-from backend.src.db.connection import get_db_session
+from src.models.export_job import ExportJob, ExportJobStatus, ExportFormat, ExportQuality
+from src.models.family_tree import FamilyTree
+from src.models.user import User
+from src.api.middleware.auth import get_current_user, check_permission
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1/exports", tags=["Exports"])
 
@@ -26,7 +27,10 @@ class ExportRequest(BaseModel):
 
 
 @router.post("/family-tree/export")
-async def export_family_tree(request: ExportRequest):
+async def export_family_tree(
+    request: ExportRequest,
+    current_user: User = Depends(get_current_user),
+):
     """
     Export family tree to PDF/Image.
 
@@ -36,15 +40,6 @@ async def export_family_tree(request: ExportRequest):
     Returns:
         dict: Export job information
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check export permission
     has_permission = check_permission(
         current_user=current_user,
         family_tree_id=request.family_tree_id,
@@ -57,9 +52,7 @@ async def export_family_tree(request: ExportRequest):
         )
 
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify family tree exists
             tree = db.query(FamilyTree).filter_by(id=request.family_tree_id).first()
             if not tree:
                 raise HTTPException(
@@ -67,7 +60,6 @@ async def export_family_tree(request: ExportRequest):
                     detail="Family tree not found"
                 )
 
-            # Validate export format
             try:
                 export_format = ExportFormat(request.format.lower())
             except ValueError:
@@ -76,7 +68,6 @@ async def export_family_tree(request: ExportRequest):
                     detail=f"Invalid export format: {request.format}. Supported formats: pdf, png, jpeg"
                 )
 
-            # Validate export quality
             try:
                 quality = ExportQuality(request.quality.lower())
             except ValueError:
@@ -85,7 +76,6 @@ async def export_family_tree(request: ExportRequest):
                     detail=f"Invalid export quality: {request.quality}. Supported qualities: low, standard, high, premium"
                 )
 
-            # Create export job
             job = ExportJob(
                 family_tree_id=request.family_tree_id,
                 user_id=current_user.id,
@@ -99,10 +89,6 @@ async def export_family_tree(request: ExportRequest):
             db.add(job)
             db.commit()
             db.refresh(job)
-
-        # TODO: Start async export task
-        # This would typically be handled by a background worker (Celery, RQ, etc.)
-        # For now, we'll mark it as processing and simulate completion
 
         return {
             "id": str(job.id),
@@ -128,7 +114,10 @@ async def export_family_tree(request: ExportRequest):
 
 
 @router.get("/family-tree/export/status/{export_id}")
-async def get_export_status(export_id: str):
+async def get_export_status(
+    export_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Get export job status.
 
@@ -138,16 +127,7 @@ async def get_export_status(export_id: str):
     Returns:
         dict: Export job status
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             job = db.query(ExportJob).filter_by(id=export_id).first()
 
@@ -157,14 +137,12 @@ async def get_export_status(export_id: str):
                     detail="Export job not found"
                 )
 
-            # Verify user has permission to view this job
             if job.user_id != current_user.id:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="You don't have permission to view this export job"
                 )
 
-            # Calculate estimated remaining time if active
             estimated_remaining = None
             if job.is_active and job.progress > 0:
                 duration = job.duration_seconds
@@ -201,7 +179,10 @@ async def get_export_status(export_id: str):
 
 
 @router.get("/family-tree/{family_tree_id}/exports")
-async def list_family_tree_exports(family_tree_id: str):
+async def list_family_tree_exports(
+    family_tree_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     List all export jobs for a family tree.
 
@@ -211,15 +192,6 @@ async def list_family_tree_exports(family_tree_id: str):
     Returns:
         List[dict]: List of export jobs
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
     has_permission = check_permission(
         current_user=current_user,
         family_tree_id=family_tree_id,
@@ -232,7 +204,6 @@ async def list_family_tree_exports(family_tree_id: str):
         )
 
     try:
-        # Query database
         with get_db_session() as db:
             jobs = db.query(ExportJob).filter_by(
                 family_tree_id=family_tree_id
@@ -265,7 +236,10 @@ async def list_family_tree_exports(family_tree_id: str):
 
 
 @router.delete("/family-tree/export/{export_id}")
-async def cancel_export_job(export_id: str):
+async def cancel_export_job(
+    export_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Cancel an export job.
 
@@ -275,16 +249,7 @@ async def cancel_export_job(export_id: str):
     Returns:
         dict: Success message
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             job = db.query(ExportJob).filter_by(id=export_id).first()
 
@@ -294,21 +259,18 @@ async def cancel_export_job(export_id: str):
                     detail="Export job not found"
                 )
 
-            # Verify user has permission to cancel this job
             if job.user_id != current_user.id:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="You don't have permission to cancel this export job"
                 )
 
-            # Check if job can be cancelled
             if job.is_complete:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Cannot cancel job in status: {job.status.value}"
                 )
 
-            # Cancel job
             job.mark_cancelled()
             db.commit()
 

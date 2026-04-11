@@ -8,7 +8,7 @@ from typing import Optional
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
-from backend.src.config.settings import settings
+from src.config.settings import settings
 
 logger = structlog.get_logger(__name__)
 

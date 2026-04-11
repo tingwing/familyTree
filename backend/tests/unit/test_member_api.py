@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from unittest.mock import Mock, patch
 from datetime import datetime, date
 
-from backend.src.main import app
-from backend.src.models.family_member import FamilyMember, Gender
-from backend.src.models.relationship import FamilyRelationship, RelationshipType
+from src.main import app
+from src.models.family_member import FamilyMember, Gender
+from src.models.relationship import FamilyRelationship, RelationshipType
 
 
 class TestMemberAPI:

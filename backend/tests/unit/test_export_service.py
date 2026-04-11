@@ -7,8 +7,8 @@ from unittest.mock import Mock, patch, AsyncMock
 from datetime import datetime
 from io import BytesIO
 
-from backend.src.services.export import ExportService
-from backend.src.models.export_job import ExportJob, ExportStatus, ExportFormat
+from src.services.export import ExportService
+from src.models.export_job import ExportJob, ExportStatus, ExportFormat
 
 
 class TestExportService:

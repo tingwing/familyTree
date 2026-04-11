@@ -1,6 +1,6 @@
 import React from "react";
 import { Card, Avatar, Button, Space, Tag, Dropdown, Modal } from "antd";
-import { UserOutlined, EditOutlined, DeleteOutlined, MoreOutlined, ManOutlined, WomanOutlined } from "@ant-design/icons";
+import { UserOutlined, EditOutlined, DeleteOutlined, MoreOutlined, ManOutlined, WomanOutlined, PlusOutlined } from "@ant-design/icons";
 import type { MenuProps } from "antd";
 
 interface MemberCardProps {

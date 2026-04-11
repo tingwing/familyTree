@@ -6,7 +6,7 @@ from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
 
-from backend.src.models.notification import Notification, NotificationType, NotificationStatus
+from src.models.notification import Notification, NotificationType, NotificationStatus
 
 
 class NotificationService:
@@ -235,7 +235,7 @@ class NotificationService:
             user_id=user_id,
             notification_type=NotificationType.JOIN_REQUEST_APPROVED,
             title="加入申请已通过",
-            message=f"您加入"{family_tree_name}"的申请已通过，您的角色是 {role}。",
+            message=f'您加入"{family_tree_name}"的申请已通过，您的角色是 {role}。',
         )
 
     @staticmethod
@@ -257,7 +257,7 @@ class NotificationService:
         Returns:
             Notification: Created notification
         """
-        message = f"您加入"{family_tree_name}"的申请已被拒绝。"
+        message = f'您加入"{family_tree_name}"的申请已被拒绝。'
         if rejection_reason:
             message += f"\n拒绝原因：{rejection_reason}"
 
@@ -297,7 +297,7 @@ class NotificationService:
                 user_id=admin_id,
                 notification_type=NotificationType.JOIN_REQUEST_RECEIVED,
                 title="新的加入申请",
-                message=f"{requester_name} 请求加入"{family_tree_name}"\n关系信息：{relationship_info}",
+                message=f'{requester_name} 请求加入"{family_tree_name}"\n关系信息：{relationship_info}',
             )
             notifications.append(notification)
 

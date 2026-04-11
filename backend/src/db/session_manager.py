@@ -3,10 +3,9 @@ Database session management for FamilyTree backend
 """
 
 from typing import AsyncGenerator
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, AsyncSessionLocal
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 
-# This would be imported from backend.src.config.settings in production
+# This would be imported from src.config.settings in production
 # For now, using placeholder DATABASE_URL
 DATABASE_URL = "postgresql+asyncpg://user:password@localhost/familytree"
 
@@ -14,25 +13,21 @@ DATABASE_URL = "postgresql+asyncpg://user:password@localhost/familytree"
 engine = create_async_engine(DATABASE_URL)
 
 # Create async session factory
-async_session_factory = sessionmaker(
+async_session_factory = async_sessionmaker(
     engine,
-    class_=AsyncSession,
     expire_on_commit=False,
     autocommit=False,
 )
 
-# Local session storage for non-async contexts
-async_session_local = AsyncSessionLocal(engine)
 
-
-async def get_db_session() -> AsyncGenerator[AsyncSession]:
+async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """
     Get database session for async operations.
 
     This function provides a database session with proper
     connection pooling and transaction management.
     """
-    async with async_session_local() as session:
+    async with async_session_factory() as session:
         yield session
 
 
@@ -40,7 +35,7 @@ async def get_db():
     """
     Get database session for synchronous operations.
     """
-    return async_session_local()
+    return async_session_factory()
 
 
 def get_engine():

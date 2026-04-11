@@ -12,12 +12,13 @@ from sqlalchemy import (
     Text,
     func,
     Integer,
+    ForeignKey,
 )
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
+import uuid
 import enum
 
-from backend.src.db.connection import Base
+from src.db.connection import Base
 
 
 class PrivacyLevel(str, enum.Enum):
@@ -32,20 +33,20 @@ class FamilyTree(Base):
 
     __tablename__ = "family_trees"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=func.uuid_generate_v4())
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String(255), nullable=False, index=True)
     description = Column(Text, nullable=True)
     family_name = Column(String(255), nullable=True)  # 家族姓氏/名称
     family_origin = Column(String(255), nullable=True)  # 家族籍贯/起源地
 
     # Owner and permissions
-    owner_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    owner_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
 
     # Privacy settings
     privacy_level = Column(
         String(50),
         nullable=False,
-        default="private"
+        default=PrivacyLevel.PRIVATE
     )
     allow_search = Column(Boolean, default=False, nullable=False)
     allow_join_requests = Column(Boolean, default=True, nullable=False)
@@ -61,7 +62,8 @@ class FamilyTree(Base):
     deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships
-    owner = relationship("User", backref="family_trees")
+    # Note: backref is defined in User model to avoid circular dependency
+    pass
 
     def __repr__(self) -> str:
         return f"<FamilyTree(id={self.id}, name={self.name}, owner_id={self.owner_id})>"

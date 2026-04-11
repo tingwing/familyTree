@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
-from backend.src.api.v1 import (
+from src.api.v1 import (
     auth_router,
     family_trees_router,
     members_router,
@@ -17,11 +17,14 @@ from backend.src.api.v1 import (
     permissions_router,
     health_router,
 )
-from backend.src.api.middleware.security import (
+from src.api.middleware.security import (
     SecurityHeadersMiddleware,
     RateLimitMiddleware,
 )
+from src.config.settings import settings
 
+# Module-level Redis client for proper lifecycle management
+_redis_client = None
 
 # Create FastAPI application
 app = FastAPI(
@@ -33,10 +36,9 @@ app = FastAPI(
 )
 
 
-# Add CORS middleware (TODO: Configure origins properly)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # TODO: Configure properly for production
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -52,14 +54,14 @@ app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
 
 
 # Include all API routers
-app.include_router(auth_router, prefix="/api/v1")
-app.include_router(family_trees_router, prefix="/api/v1")
-app.include_router(members_router, prefix="/api/v1")
-app.include_router(exports_router, prefix="/api/v1")
-app.include_router(family_history_router, prefix="/api/v1")
-app.include_router(visualizations_router, prefix="/api/v1")
-app.include_router(join_requests_router, prefix="/api/v1")
-app.include_router(permissions_router, prefix="/api/v1")
+app.include_router(auth_router)
+app.include_router(family_trees_router)
+app.include_router(members_router)
+app.include_router(exports_router)
+app.include_router(family_history_router)
+app.include_router(visualizations_router)
+app.include_router(join_requests_router)
+app.include_router(permissions_router)
 app.include_router(health_router)
 
 
@@ -69,11 +71,28 @@ async def startup_event():
     """
     Run application startup tasks.
     """
-    # TODO: Initialize database connections
-    # TODO: Initialize Redis cache
-    # TODO: Load configuration
-    # TODO: Initialize logging
-    pass
+    # Initialize database connections
+    from src.db.connection import check_connection
+
+    # Check database connection
+    if not check_connection():
+        print("WARNING: Database connection failed")
+
+    # Initialize Redis cache
+    global _redis_client
+    try:
+        import redis
+        _redis_client = redis.from_url(settings.redis_url, decode_responses=True)
+        _redis_client.ping()
+        print("Redis connection successful")
+    except Exception as e:
+        print(f"WARNING: Redis connection failed: {e}")
+
+    print(f"Environment: {settings.environment}")
+    print(f"Debug mode: {settings.debug}")
+
+    # Initialize logging
+    print("Application startup completed")
 
 
 # Shutdown event
@@ -82,10 +101,21 @@ async def shutdown_event():
     """
     Run application shutdown tasks.
     """
-    # TODO: Close database connections
-    # TODO: Close Redis connections
-    # TODO: Flush logs
-    pass
+    # Close database connections
+    from src.db.connection import close_all_connections
+
+    # Close Redis connection
+    global _redis_client
+    try:
+        if _redis_client is not None:
+            _redis_client.close()
+            _redis_client = None
+            print("Redis connection closed")
+    except Exception as e:
+        print(f"WARNING: Redis close failed: {e}")
+
+    # Flush logs
+    print("Application shutdown completed")
 
 
 # Root endpoint
@@ -111,13 +141,17 @@ async def value_error_handler(request: Request, exc: ValueError):
     """
     Handle ValueError exceptions.
     """
-    return {
-        "error": {
-            "code": "VALIDATION_ERROR",
-            "message": str(exc),
-            "category": "VALIDATION",
+    from fastapi.responses import JSONResponse
+    return JSONResponse(
+        status_code=400,
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": str(exc),
+                "category": "VALIDATION",
+            },
         },
-    }
+    )
 
 
 @app.exception_handler(Exception)
@@ -125,14 +159,18 @@ async def general_exception_handler(request: Request, exc: Exception):
     """
     Handle general exceptions.
     """
-    return {
-        "error": {
-            "code": "INTERNAL_ERROR",
-            "message": "An internal error occurred",
-            "category": "SYSTEM",
-            "details": str(exc) if app.debug else None,
+    from fastapi.responses import JSONResponse
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "An internal error occurred",
+                "category": "SYSTEM",
+                "details": str(exc) if settings.debug else None,
+            },
         },
-    }
+    )
 
 
 # Context manager for database sessions

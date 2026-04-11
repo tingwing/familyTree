@@ -22,6 +22,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MenuProps } from "antd";
 
 import { getFamilyTree, deleteFamilyTree } from "../services/family_trees";
+import { familyTreeKeys } from "../store/family_tree";
+import apiClient from "../services/api";
 import FamilyTreeView from "../components/family_tree/FamilyTreeView";
 import MemberList from "../components/family_tree/MemberList";
 import FamilyHistory from "../components/family_tree/FamilyHistory";
@@ -52,7 +54,7 @@ const FamilyTreeDetail: React.FC = () => {
     mutationFn: (id: string) => deleteFamilyTree(id),
     onSuccess: () => {
       message.success("族谱删除成功");
-      queryClient.invalidateQueries({ queryKey: ["family-trees"] });
+      queryClient.invalidateQueries({ queryKey: familyTreeKeys.all });
       navigate("/family-trees");
     },
     onError: (error: any) => {
@@ -115,12 +117,12 @@ const FamilyTreeDetail: React.FC = () => {
     {
       key: "members",
       label: "成员列表",
-      children: <MemberList familyTreeId={familyTreeId!} />,
+      children: <MemberList members={[]} familyTreeId={familyTreeId!} />,
     },
     {
       key: "history",
       label: "家族历史",
-      children: <FamilyHistory familyTreeId={familyTreeId!} />,
+      children: <FamilyHistory events={[]} familyTreeId={familyTreeId!} />,
     },
   ];
 
@@ -200,7 +202,6 @@ const FamilyTreeDetail: React.FC = () => {
             <div style={{ padding: "16px" }}>
               <MemberCard
                 member={{ id: selectedMemberId } as any}
-                familyTreeId={familyTreeId!}
               />
             </div>
           ) : (
@@ -223,11 +224,32 @@ const FamilyTreeDetail: React.FC = () => {
         familyTreeId={familyTreeId!}
       />
 
-      <AddMemberForm
-        visible={addMemberModalVisible}
-        onClose={() => setAddMemberModalVisible(false)}
-        familyTreeId={familyTreeId!}
-      />
+      {addMemberModalVisible && (
+        <AddMemberForm
+          onSubmit={async (values) => {
+            try {
+              const birthDate = values.birthDate
+                ? values.birthDate.format("YYYY-MM-DD")
+                : undefined;
+              await apiClient.post(`/api/v1/members/?family_tree_id=${familyTreeId}`, {
+                name: values.name,
+                first_name: values.name.split(/\s+/).slice(1).join(" ") || values.name,
+                last_name: values.lastName || values.name.charAt(0),
+                gender: values.gender,
+                birth_date: birthDate,
+                generation: values.generation,
+                nickname: values.nickname,
+              });
+              message.success("成员添加成功！");
+              setAddMemberModalVisible(false);
+              queryClient.invalidateQueries({ queryKey: ["visualization"] });
+            } catch (error: any) {
+              message.error(error.message || "添加成员失败");
+            }
+          }}
+          onCancel={() => setAddMemberModalVisible(false)}
+        />
+      )}
     </Layout>
   );
 };

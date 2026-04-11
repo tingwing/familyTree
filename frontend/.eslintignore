@@ -1,43 +1,9 @@
-# Dependencies
 node_modules/
-
-# Build outputs
 dist/
 build/
-out/
-.next/
-.nuxt/
-
-# Test coverage
 coverage/
-
-# Production bundles
 *.min.js
 *.min.css
-
-# Generated files
-*.d.ts
-*.generated.*
-
-# Config files
-.eslintrc*
-.prettierrc*
-tsconfig.json
-
-# Documentation
-*.md
-
-# Logs
-*.log
-
-# Environment
 .env
-.env.*
-
-# IDE
-.idea/
-.vscode/
-
-# Temporary files
-*.tmp
-*.temp
+.env.local
+.env.*.local

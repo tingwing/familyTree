@@ -2,18 +2,18 @@
 Utilities initialization
 """
 
-from backend.src.utils.relationships import (
+from src.utils.relationships import (
     validate_relationship,
     detect_cycles,
     validate_generation_gap,
 )
-from backend.src.utils.dates import (
+from src.utils.dates import (
     validate_birth_death_dates,
     format_date_chinese,
     calculate_age,
     validate_year,
 )
-from backend.src.utils.validation import (
+from src.utils.validation import (
     validate_email,
     validate_password,
     validate_phone,

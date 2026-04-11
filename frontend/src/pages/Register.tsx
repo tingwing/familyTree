@@ -12,6 +12,8 @@ interface RegisterFormData {
   email: string;
   password: string;
   confirmPassword: string;
+  first_name: string;
+  last_name: string;
   agree: boolean;
 }
 
@@ -76,6 +78,28 @@ const Register: React.FC = () => {
           autoComplete="off"
         >
           <Form.Item
+            label="姓"
+            name="last_name"
+            rules={[
+              { required: true, message: "请输入姓" },
+              { max: 50, message: "最多50个字符" },
+            ]}
+          >
+            <Input prefix={<UserOutlined />} placeholder="例如：张" />
+          </Form.Item>
+
+          <Form.Item
+            label="名"
+            name="first_name"
+            rules={[
+              { required: true, message: "请输入名" },
+              { max: 50, message: "最多50个字符" },
+            ]}
+          >
+            <Input prefix={<UserOutlined />} placeholder="例如：三" />
+          </Form.Item>
+
+          <Form.Item
             label="用户名"
             name="username"
             rules={[
@@ -84,10 +108,7 @@ const Register: React.FC = () => {
               { max: 50, message: "用户名最多50个字符" },
             ]}
           >
-            <Input
-              prefix={<UserOutlined />}
-              placeholder="请输入用户名"
-            />
+            <Input prefix={<UserOutlined />} placeholder="请输入用户名" />
           </Form.Item>
 
           <Form.Item
@@ -98,10 +119,7 @@ const Register: React.FC = () => {
               { type: "email", message: "请输入有效的邮箱地址" },
             ]}
           >
-            <Input
-              prefix={<MailOutlined />}
-              placeholder="请输入邮箱"
-            />
+            <Input prefix={<MailOutlined />} placeholder="请输入邮箱" />
           </Form.Item>
 
           <Form.Item
@@ -109,13 +127,13 @@ const Register: React.FC = () => {
             name="password"
             rules={[
               { required: true, message: "请输入密码" },
-              { min: 6, message: "密码至少6个字符" },
+              { min: 8, message: "密码至少8个字符" },
               { max: 100, message: "密码最多100个字符" },
             ]}
           >
             <Input.Password
               prefix={<LockOutlined />}
-              placeholder="请输入密码（至少6个字符）"
+              placeholder="请输入密码（至少8个字符）"
             />
           </Form.Item>
 

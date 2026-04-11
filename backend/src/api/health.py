@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from backend.src.db.connection import get_db_session
+from src.db.connection import get_db_session
 
 router = APIRouter(tags=["Health"])
 
@@ -32,10 +32,9 @@ async def readiness_check():
     Returns 200 OK only when the service is ready to accept traffic.
     """
     try:
-        # Check database connection
-        db = get_db_session()
-        db.execute(text("SELECT 1"))
-        db.close()
+        # Check database connection using context manager
+        with get_db_session() as db:
+            db.execute(text("SELECT 1"))
 
         return {
             "status": "ready",
@@ -80,9 +79,8 @@ async def detailed_health_check():
 
     # Check database
     try:
-        db = get_db_session()
-        db.execute(text("SELECT 1"))
-        db.close()
+        with get_db_session() as db:
+            db.execute(text("SELECT 1"))
         components["database"] = {
             "status": "healthy",
             "connection_time_ms": 10,  # TODO: Measure actual connection time

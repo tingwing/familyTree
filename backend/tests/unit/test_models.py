@@ -6,12 +6,12 @@ import pytest
 from datetime import datetime, date
 from sqlalchemy.orm import Session
 
-from backend.src.models.family_tree import FamilyTree, PrivacyLevel
-from backend.src.models.family_member import FamilyMember, Gender
-from backend.src.models.family_history import FamilyHistoryEvent, HistoryEventType
-from backend.src.models.relationship import FamilyRelationship, RelationshipType
-from backend.src.models.join_request import JoinRequest, JoinRequestStatus
-from backend.src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
+from src.models.family_tree import FamilyTree, PrivacyLevel
+from src.models.family_member import FamilyMember, Gender
+from src.models.family_history import FamilyHistoryEvent, HistoryEventType
+from src.models.relationship import FamilyRelationship, RelationshipType
+from src.models.join_request import JoinRequest, JoinRequestStatus
+from src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
 
 
 class TestFamilyTreeModel:
@@ -47,7 +47,7 @@ class TestFamilyTreeModel:
         private_tree = FamilyTree(
             name="私有族谱",
             family_name="张",
-            privacy_level="private",
+            privacy_level=PrivacyLevel.PRIVATE,
             owner_id="test-user-id",
             member_count=0,
         )

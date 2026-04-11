@@ -3,14 +3,15 @@ Family history API endpoints
 """
 
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, HTTPException, status, Depends, Query
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
-from backend.src.models.family_history import FamilyHistoryEvent, HistoryEventType
-from backend.src.models.family_tree import FamilyTree
-from backend.src.api.middleware.auth import get_current_user, check_permission
-from backend.src.db.connection import get_db_session
+from src.models.family_history import FamilyHistoryEvent, HistoryEventType
+from src.models.family_tree import FamilyTree
+from src.models.user import User
+from src.api.middleware.auth import get_current_user, check_permission
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1/family-history", tags=["Family History"])
 
@@ -38,8 +39,9 @@ class UpdateHistoryEventRequest(BaseModel):
 @router.get("/family-tree/{family_tree_id}", response_model=List[dict])
 async def get_history_events(
     family_tree_id: str,
+    current_user: User = Depends(get_current_user),
     skip: int = 0,
-    limit: int = Field(20, ge=1, le=100, description="Pagination limit"),
+    limit: int = Query(20, ge=1, le=100, description="Pagination limit"),
     event_type: Optional[str] = None,
     year: Optional[int] = None,
 ):
@@ -56,15 +58,6 @@ async def get_history_events(
     Returns:
         List[dict]: Family tree history events
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check read permission
     has_permission = check_permission(
         current_user=current_user,
         family_tree_id=family_tree_id,
@@ -77,9 +70,7 @@ async def get_history_events(
         )
 
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify family tree exists
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
             if not tree:
                 raise HTTPException(
@@ -87,13 +78,11 @@ async def get_history_events(
                     detail="Family tree not found"
                 )
 
-            # Build query
             query = db.query(FamilyHistoryEvent).filter_by(
                 family_tree_id=family_tree_id,
                 deleted_at=None
             )
 
-            # Apply filters
             if event_type:
                 query = query.filter(FamilyHistoryEvent.event_type == event_type)
             if year:
@@ -104,14 +93,11 @@ async def get_history_events(
                     )
                 )
 
-            # Count total
             total_count = query.count()
 
-            # Apply pagination
             query = query.order_by(FamilyHistoryEvent.event_date.desc())
             query = query.offset(skip).limit(limit)
 
-            # Execute query
             events = query.all()
 
         return [
@@ -149,7 +135,10 @@ async def get_history_events(
 
 
 @router.get("/events/{event_id}", response_model=dict)
-async def get_history_event(event_id: str):
+async def get_history_event(
+    event_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Get a specific history event by ID.
 
@@ -159,16 +148,7 @@ async def get_history_event(event_id: str):
     Returns:
         dict: Event details
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             event = db.query(FamilyHistoryEvent).filter_by(id=event_id, deleted_at=None).first()
 
@@ -178,7 +158,6 @@ async def get_history_event(event_id: str):
                     detail="History event not found"
                 )
 
-            # Check read permission
             has_permission = check_permission(
                 current_user=current_user,
                 family_tree_id=str(event.family_tree_id),
@@ -222,7 +201,10 @@ async def get_history_event(event_id: str):
 
 
 @router.post("/")
-async def create_history_event(request: CreateHistoryEventRequest):
+async def create_history_event(
+    request: CreateHistoryEventRequest,
+    current_user: User = Depends(get_current_user),
+):
     """
     Create a new family history event.
 
@@ -232,15 +214,6 @@ async def create_history_event(request: CreateHistoryEventRequest):
     Returns:
         dict: Created event
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    # Check edit history permission
     has_permission = check_permission(
         current_user=current_user,
         family_tree_id=request.family_tree_id,
@@ -253,9 +226,7 @@ async def create_history_event(request: CreateHistoryEventRequest):
         )
 
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify family tree exists
             tree = db.query(FamilyTree).filter_by(id=request.family_tree_id).first()
             if not tree:
                 raise HTTPException(
@@ -263,7 +234,6 @@ async def create_history_event(request: CreateHistoryEventRequest):
                     detail="Family tree not found"
                 )
 
-            # Validate event type
             try:
                 event_type = HistoryEventType(request.event_type.lower())
             except ValueError:
@@ -272,7 +242,6 @@ async def create_history_event(request: CreateHistoryEventRequest):
                     detail=f"Invalid event type: {request.event_type}"
                 )
 
-            # Parse event date
             try:
                 event_date = datetime.fromisoformat(request.event_date.replace('Z', '+00:00'))
             except ValueError:
@@ -281,7 +250,6 @@ async def create_history_event(request: CreateHistoryEventRequest):
                     detail="Invalid event date format. Use ISO format (e.g., 2024-01-01T12:00:00Z)"
                 )
 
-            # Create history event
             event = FamilyHistoryEvent(
                 family_tree_id=request.family_tree_id,
                 title=request.title,
@@ -334,6 +302,7 @@ async def create_history_event(request: CreateHistoryEventRequest):
 async def update_history_event(
     event_id: str,
     request: UpdateHistoryEventRequest,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Update a history event.
@@ -345,16 +314,7 @@ async def update_history_event(
     Returns:
         dict: Updated event
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             event = db.query(FamilyHistoryEvent).filter_by(id=event_id, deleted_at=None).first()
 
@@ -364,7 +324,6 @@ async def update_history_event(
                     detail="History event not found"
                 )
 
-            # Check edit permission
             has_permission = check_permission(
                 current_user=current_user,
                 family_tree_id=str(event.family_tree_id),
@@ -376,12 +335,10 @@ async def update_history_event(
                     detail="You don't have permission to edit this event"
                 )
 
-            # Update fields
             update_data = request.dict(exclude_unset=True)
 
             for field, value in update_data.items():
                 if hasattr(event, field):
-                    # Handle date field
                     if field == 'event_date' and value:
                         value = datetime.fromisoformat(value.replace('Z', '+00:00'))
                     setattr(event, field, value)
@@ -426,7 +383,10 @@ async def update_history_event(
 
 
 @router.delete("/events/{event_id}")
-async def delete_history_event(event_id: str):
+async def delete_history_event(
+    event_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Delete a history event (soft delete).
 
@@ -436,16 +396,7 @@ async def delete_history_event(event_id: str):
     Returns:
         dict: Success message
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             event = db.query(FamilyHistoryEvent).filter_by(id=event_id, deleted_at=None).first()
 
@@ -455,7 +406,6 @@ async def delete_history_event(event_id: str):
                     detail="History event not found"
                 )
 
-            # Check edit permission
             has_permission = check_permission(
                 current_user=current_user,
                 family_tree_id=str(event.family_tree_id),
@@ -467,7 +417,6 @@ async def delete_history_event(event_id: str):
                     detail="You don't have permission to delete this event"
                 )
 
-            # Soft delete
             event.deleted_at = datetime.now()
             db.commit()
 

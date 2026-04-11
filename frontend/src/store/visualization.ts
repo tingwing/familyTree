@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { useQuery } from "@tanstack/react-query";
+import apiClient from "../services/api";
 
 // Types
 export type VisualizationFormat =
@@ -188,13 +189,10 @@ export function useHierarchicalVisualization(
   return useQuery<VisualizationData>({
     queryKey: [...visualizationKeys.hierarchical(familyTreeId), rootMemberId, maxDepth],
     queryFn: async () => {
-      const response = await fetch(
+      const response = await apiClient.get(
         `/api/v1/family-trees/${familyTreeId}/visualization/hierarchical?root_member_id=${rootMemberId || ""}&max_depth=${maxDepth}`
       );
-      if (!response.ok) {
-        throw new Error("Failed to fetch hierarchical visualization");
-      }
-      return response.json();
+      return response.data;
     },
     enabled: !!familyTreeId,
   });
@@ -208,13 +206,10 @@ export function useRadialVisualization(
   return useQuery<VisualizationData>({
     queryKey: [...visualizationKeys.radial(familyTreeId), rootMemberId, maxDepth],
     queryFn: async () => {
-      const response = await fetch(
+      const response = await apiClient.get(
         `/api/v1/family-trees/${familyTreeId}/visualization/radial?root_member_id=${rootMemberId || ""}&max_depth=${maxDepth}`
       );
-      if (!response.ok) {
-        throw new Error("Failed to fetch radial visualization");
-      }
-      return response.json();
+      return response.data;
     },
     enabled: !!familyTreeId,
   });
@@ -228,13 +223,10 @@ export function useVerticalVisualization(
   return useQuery<VisualizationData>({
     queryKey: [...visualizationKeys.vertical(familyTreeId), rootMemberId, maxDepth],
     queryFn: async () => {
-      const response = await fetch(
+      const response = await apiClient.get(
         `/api/v1/family-trees/${familyTreeId}/visualization/vertical?root_member_id=${rootMemberId || ""}&max_depth=${maxDepth}`
       );
-      if (!response.ok) {
-        throw new Error("Failed to fetch vertical visualization");
-      }
-      return response.json();
+      return response.data;
     },
     enabled: !!familyTreeId,
   });
@@ -248,13 +240,10 @@ export function useHorizontalVisualization(
   return useQuery<VisualizationData>({
     queryKey: [...visualizationKeys.horizontal(familyTreeId), rootMemberId, maxDepth],
     queryFn: async () => {
-      const response = await fetch(
+      const response = await apiClient.get(
         `/api/v1/family-trees/${familyTreeId}/visualization/horizontal?root_member_id=${rootMemberId || ""}&max_depth=${maxDepth}`
       );
-      if (!response.ok) {
-        throw new Error("Failed to fetch horizontal visualization");
-      }
-      return response.json();
+      return response.data;
     },
     enabled: !!familyTreeId,
   });
@@ -264,11 +253,8 @@ export function useVisualizationStatistics(familyTreeId: string) {
   return useQuery<VisualizationStatistics>({
     queryKey: visualizationKeys.statistics(familyTreeId),
     queryFn: async () => {
-      const response = await fetch(`/api/v1/family-trees/${familyTreeId}/visualization/statistics`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch visualization statistics");
-      }
-      return response.json();
+      const response = await apiClient.get(`/api/v1/family-trees/${familyTreeId}/visualization/statistics`);
+      return response.data;
     },
     enabled: !!familyTreeId,
   });

@@ -50,7 +50,7 @@ const AddMemberForm: React.FC<AddMemberFormProps> = ({ onSubmit, loading, onCanc
           name="lastName"
           rules={[{ required: true, message: "请输入姓氏" }]}
         >
-          <Input placeholder="请输入姓氏" />
+          <Input placeholder="请输入姓氏（如：张）" />
         </Form.Item>
 
         <Form.Item
@@ -73,7 +73,7 @@ const AddMemberForm: React.FC<AddMemberFormProps> = ({ onSubmit, loading, onCanc
           <DatePicker style={{ width: "100%" }} />
         </Form.Item>
 
-        <Form.Item label="世代">
+        <Form.Item label="世代" name="generation">
           <InputNumber min={1} max={20} placeholder="输入世代" />
         </Form.Item>
 

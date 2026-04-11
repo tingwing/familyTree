@@ -2,13 +2,13 @@
 Authentication API endpoints
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, EmailStr, Field
 
-from backend.src.services.auth import hash_password, verify_password, create_access_token
-from backend.src.models.user import User
-from backend.src.api.middleware.auth import get_current_user
-from backend.src.db.connection import get_db_session
+from src.services.auth import hash_password, verify_password, create_access_token
+from src.models.user import User
+from src.api.middleware.auth import get_current_user
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 
@@ -49,26 +49,21 @@ async def login(request: LoginRequest):
         TokenResponse: Access token and user information
     """
     try:
-        # Query database
         with get_db_session() as db:
-            # Find user by email
             user = db.query(User).filter_by(email=request.email).first()
 
-            # Verify password
             if not user or not verify_password(request.password, user.password_hash):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Invalid email or password"
                 )
 
-            # Check if user is active
-            if not user.is_active:
+            if not user.is_active():
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Account is inactive"
                 )
 
-            # Create access token
             token = create_access_token(data={"sub": str(user.id)})
 
             return TokenResponse(
@@ -80,7 +75,7 @@ async def login(request: LoginRequest):
                     "first_name": user.first_name,
                     "last_name": user.last_name,
                     "subscription_tier": user.subscription_tier,
-                    "is_active": user.is_active,
+                    "is_active": user.is_active(),
                 }
             )
 
@@ -105,9 +100,7 @@ async def register(request: RegisterRequest):
         dict: Success message and user information
     """
     try:
-        # Query database
         with get_db_session() as db:
-            # Check if email already exists
             existing_email = db.query(User).filter_by(email=request.email).first()
             if existing_email:
                 raise HTTPException(
@@ -115,7 +108,6 @@ async def register(request: RegisterRequest):
                     detail="Email already registered"
                 )
 
-            # Check if username already exists
             existing_username = db.query(User).filter_by(username=request.username).first()
             if existing_username:
                 raise HTTPException(
@@ -123,10 +115,8 @@ async def register(request: RegisterRequest):
                     detail="Username already taken"
                 )
 
-            # Hash password
             password_hash = hash_password(request.password)
 
-            # Create user
             user = User(
                 email=request.email,
                 username=request.username,
@@ -141,7 +131,6 @@ async def register(request: RegisterRequest):
             db.commit()
             db.refresh(user)
 
-            # Create access token
             token = create_access_token(data={"sub": str(user.id)})
 
             return {
@@ -167,7 +156,7 @@ async def register(request: RegisterRequest):
 
 
 @router.get("/me")
-async def get_current_user_info():
+async def get_current_user_info(current_user: User = Depends(get_current_user)):
     """
     Get current authenticated user information.
 
@@ -175,14 +164,6 @@ async def get_current_user_info():
         dict: User information
     """
     try:
-        # Get current user from authentication
-        current_user = get_current_user()
-        if not current_user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication required"
-            )
-
         return {
             "id": str(current_user.id),
             "email": current_user.email,
@@ -190,7 +171,7 @@ async def get_current_user_info():
             "first_name": current_user.first_name,
             "last_name": current_user.last_name,
             "subscription_tier": current_user.subscription_tier,
-            "is_active": current_user.is_active,
+            "is_active": current_user.is_active(),
             "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
             "updated_at": current_user.updated_at.isoformat() if current_user.updated_at else None,
         }
@@ -222,7 +203,10 @@ async def logout():
 
 
 @router.post("/change-password")
-async def change_password(request: ChangePasswordRequest):
+async def change_password(
+    request: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+):
     """
     Change user password.
 
@@ -233,17 +217,7 @@ async def change_password(request: ChangePasswordRequest):
         dict: Success message
     """
     try:
-        # Get current user from authentication
-        current_user = get_current_user()
-        if not current_user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication required"
-            )
-
-        # Query database
         with get_db_session() as db:
-            # Reload user to get latest data
             user = db.query(User).filter_by(id=current_user.id).first()
 
             if not user:
@@ -252,17 +226,14 @@ async def change_password(request: ChangePasswordRequest):
                     detail="User not found"
                 )
 
-            # Verify old password
             if not verify_password(request.old_password, user.password_hash):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Current password is incorrect"
                 )
 
-            # Hash new password
             new_password_hash = hash_password(request.new_password)
 
-            # Update password
             user.password_hash = new_password_hash
             db.commit()
 

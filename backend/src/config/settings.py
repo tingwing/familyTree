@@ -20,6 +20,8 @@ class Settings(BaseSettings):
         default="postgresql://familytree:familytree_password@localhost:5432/familytree"
     )
     database_echo: bool = Field(default=False)
+    database_pool_size: Optional[int] = Field(default=None)
+    database_max_overflow: Optional[int] = Field(default=None)
 
     # Redis
     redis_url: str = Field(default="redis://localhost:6379/0")

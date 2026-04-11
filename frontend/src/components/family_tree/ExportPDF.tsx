@@ -116,19 +116,18 @@ const ExportPDF: React.FC<ExportPDFProps> = ({ familyTreeId, onExport, exporting
             style={{ width: "100%" }}
           >
             {exportFormats.map((format) => (
-              <Radio key={format.value} value={format.value}>
-                <Space direction="vertical">
-                  <Radio value={format.value}>
-                    {format.label}
-                  </Radio>
-                  <div style={{ fontSize: "12px", color: "#666", marginTop: 4 }}>
-                    {getFormatDescription(format.value)}
-                  </div>
-                </Space>
-              </Radio>
+              <div key={format.value} style={{ marginBottom: 8 }}>
+                <Radio value={format.value}>
+                  <Space direction="vertical" size={0}>
+                    <span>{format.label}</span>
+                    <div style={{ fontSize: "12px", color: "#666", marginTop: 4 }}>
+                      {getFormatDescription(format.value)}
+                    </div>
+                  </Space>
+                </Radio>
+              </div>
             ))}
           </Radio.Group>
-        </Space>
 
           {exportProgress > 0 && exportProgress < 100 && (
             <div style={{ marginTop: 24 }}>
@@ -136,7 +135,7 @@ const ExportPDF: React.FC<ExportPDFProps> = ({ familyTreeId, onExport, exporting
                 <strong>正在导出 PDF...</strong>
               </div>
               <Progress percent={exportProgress} status="active" />
-              <div style={{ fontSize: 12px, color: "#666", marginTop: 8 }}>
+              <div style={{ fontSize: "12px", color: "#666", marginTop: 8 }}>
                 请稍候，PDF 文件生成中...
               </div>
             </div>
@@ -150,10 +149,10 @@ const ExportPDF: React.FC<ExportPDFProps> = ({ familyTreeId, onExport, exporting
               borderRadius: "4px",
             }}
           >
-            <div style={{ fontSize: 12 }}>
+            <div style={{ fontSize: "12px" }}>
               <strong>说明</strong>：
             </div>
-            <ul style={{ fontSize: 12, color: "#666", lineHeight: "1.6", paddingLeft: 20 }}>
+            <ul style={{ fontSize: "12px", color: "#666", lineHeight: "1.6", paddingLeft: 20 }}>
               <li>导出的 PDF 文件将包含完整的族谱信息</li>
               <li>文件名格式：familytree_日期_格式.pdf</li>
               <li>下载后可直接打开或分享</li>

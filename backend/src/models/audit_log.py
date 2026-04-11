@@ -12,11 +12,14 @@ from sqlalchemy import (
     Text,
     func,
     Integer,
+    Boolean,
+    ForeignKey,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import relationship
+import uuid
 import enum
 
-from backend.src.db.connection import Base
+from src.db.connection import Base
 
 
 class AuditAction(str, enum.Enum):
@@ -62,10 +65,10 @@ class AuditLog(Base):
 
     __tablename__ = "audit_logs"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=func.uuid_generate_v4())
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
 
     # Who performed the action
-    user_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
     user_email = Column(String(255), nullable=True)
     user_ip = Column(String(45), nullable=True)
     user_agent = Column(String(500), nullable=True)
@@ -73,7 +76,7 @@ class AuditLog(Base):
     # What was done
     action_type = Column(SQLEnum(AuditAction), nullable=False, index=True)
     resource_type = Column(String(100), nullable=True)  # e.g., "family_tree", "member"
-    resource_id = Column(UUID(as_uuid=True), nullable=True)  # ID of affected resource
+    resource_id = Column(String(36), nullable=True)  # ID of affected resource
     resource_name = Column(String(255), nullable=True)  # Name of affected resource
 
     # Details
@@ -91,6 +94,9 @@ class AuditLog(Base):
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
 
+    # Relationships
+    user = relationship("User", foreign_keys=[user_id])
+
     def __repr__(self) -> str:
         return (f"<AuditLog(id={self.id}, "
                 f"user_id={self.user_id}, "
@@ -100,10 +106,10 @@ class AuditLog(Base):
 
     @staticmethod
     def log_action(
-        user_id: Optional[UUID],
+        user_id: Optional[str],
         action: AuditAction,
         resource_type: str,
-        resource_id: Optional[UUID],
+        resource_id: Optional[str],
         success: bool = True,
         error_message: Optional[str] = None,
         changes: Optional[str] = None,

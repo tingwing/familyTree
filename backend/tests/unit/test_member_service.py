@@ -6,9 +6,9 @@ import pytest
 from unittest.mock import Mock, patch, AsyncMock
 from datetime import datetime, date
 
-from backend.src.services.member import MemberService
-from backend.src.models.family_member import FamilyMember, Gender
-from backend.src.models.relationship import FamilyRelationship, RelationshipType
+from src.services.member import MemberService
+from src.models.family_member import FamilyMember, Gender
+from src.models.relationship import FamilyRelationship, RelationshipType
 
 
 class TestMemberService:

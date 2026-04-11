@@ -3,18 +3,18 @@ Join request API endpoints
 """
 
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, HTTPException, status, Depends, Query
 from pydantic import BaseModel, Field
 from typing import Optional, List
 
-from backend.src.models.join_request import JoinRequest, JoinRequestStatus
-from backend.src.models.family_tree import FamilyTree
-from backend.src.models.user import User
-from backend.src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
-from backend.src.api.middleware.auth import get_current_user, check_permission
-from backend.src.services.join_request import JoinRequestService
-from backend.src.services.permissions import PermissionService
-from backend.src.db.connection import get_db_session
+from src.models.join_request import JoinRequest, JoinRequestStatus
+from src.models.family_tree import FamilyTree
+from src.models.user import User
+from src.models.user_family_tree_role import UserFamilyTreeRole, UserRole
+from src.api.middleware.auth import get_current_user, check_permission
+from src.services.join_request import JoinRequestService
+from src.services.permissions import PermissionService
+from src.db.connection import get_db_session
 
 router = APIRouter(prefix="/api/v1", tags=["Join Requests"])
 
@@ -34,7 +34,11 @@ class RejectJoinRequestRequest(BaseModel):
 
 
 @router.post("/family-trees/{family_tree_id}/join-requests")
-async def create_join_request(family_tree_id: str, request: CreateJoinRequestRequest):
+async def create_join_request(
+    family_tree_id: str,
+    request: CreateJoinRequestRequest,
+    current_user: User = Depends(get_current_user),
+):
     """
     Create a new join request for a family tree.
 
@@ -45,18 +49,8 @@ async def create_join_request(family_tree_id: str, request: CreateJoinRequestReq
     Returns:
         dict: Created join request
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Verify family tree exists
             tree = db.query(FamilyTree).filter_by(id=family_tree_id).first()
             if not tree:
                 raise HTTPException(
@@ -64,14 +58,12 @@ async def create_join_request(family_tree_id: str, request: CreateJoinRequestReq
                     detail="Family tree not found"
                 )
 
-            # Check if tree allows join requests
             if not tree.can_join_via_request():
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="This family tree does not accept join requests"
                 )
 
-            # Check if user is already a member
             existing_role = db.query(UserFamilyTreeRole).filter_by(
                 user_id=current_user.id,
                 family_tree_id=family_tree_id
@@ -83,7 +75,6 @@ async def create_join_request(family_tree_id: str, request: CreateJoinRequestReq
                     detail="You are already a member of this family tree"
                 )
 
-            # Create join request
             join_request = JoinRequest(
                 family_tree_id=family_tree_id,
                 user_id=current_user.id,
@@ -95,14 +86,6 @@ async def create_join_request(family_tree_id: str, request: CreateJoinRequestReq
             db.add(join_request)
             db.commit()
             db.refresh(join_request)
-
-            # TODO: Notify admins about new join request
-            # await NotificationService.notify_new_join_request(
-            #     admin_ids=get_family_tree_admins(family_tree_id),
-            #     family_tree_name=tree.name,
-            #     requester_name=getattr(current_user, 'username', 'user'),
-            #     relationship_info=request.relationship_info,
-            # )
 
         return {
             "id": str(join_request.id),
@@ -125,10 +108,11 @@ async def create_join_request(family_tree_id: str, request: CreateJoinRequestReq
 
 @router.get("/join-requests")
 async def get_join_requests(
+    current_user: User = Depends(get_current_user),
     family_tree_id: Optional[str] = None,
     status_filter: Optional[str] = None,
     skip: int = 0,
-    limit: int = Field(20, ge=1, le=100, description="Pagination limit"),
+    limit: int = Query(20, ge=1, le=100, description="Pagination limit"),
 ):
     """
     Get join requests. Admins can see all requests for family trees they manage.
@@ -142,18 +126,8 @@ async def get_join_requests(
     Returns:
         List[dict]: List of join requests
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # If family_tree_id provided, verify user has permission to view join requests
             if family_tree_id:
                 has_permission = PermissionService.check_permission(
                     db=db,
@@ -167,7 +141,6 @@ async def get_join_requests(
                         detail="You don't have permission to view join requests for this family tree"
                     )
 
-            # Parse status filter
             status_enum = None
             if status_filter:
                 try:
@@ -178,7 +151,6 @@ async def get_join_requests(
                         detail=f"Invalid status: {status_filter}"
                     )
 
-            # Get join requests
             if family_tree_id:
                 join_requests = db.query(JoinRequest).filter_by(
                     family_tree_id=family_tree_id,
@@ -190,7 +162,6 @@ async def get_join_requests(
 
                 join_requests = join_requests.order_by(JoinRequest.created_at.desc()).offset(skip).limit(limit).all()
             else:
-                # Get user's own join requests
                 join_requests = db.query(JoinRequest).filter_by(
                     user_id=current_user.id,
                     deleted_at=None
@@ -228,7 +199,10 @@ async def get_join_requests(
 
 
 @router.get("/join-requests/{request_id}")
-async def get_join_request(request_id: str):
+async def get_join_request(
+    request_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Get a specific join request.
 
@@ -238,16 +212,7 @@ async def get_join_request(request_id: str):
     Returns:
         dict: Join request details
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             join_request = db.query(JoinRequest).filter_by(id=request_id, deleted_at=None).first()
 
@@ -257,7 +222,6 @@ async def get_join_request(request_id: str):
                     detail="Join request not found"
                 )
 
-            # Verify user has permission to view this request
             if str(join_request.user_id) != str(current_user.id):
                 has_permission = PermissionService.check_permission(
                     db=db,
@@ -298,6 +262,7 @@ async def get_join_request(request_id: str):
 async def approve_join_request(
     request_id: str,
     request: ApproveJoinRequestRequest,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Approve a join request.
@@ -309,18 +274,8 @@ async def approve_join_request(
     Returns:
         dict: Updated join request
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Get join request to get family_tree_id
             join_request = db.query(JoinRequest).filter_by(id=request_id, deleted_at=None).first()
 
             if not join_request:
@@ -329,7 +284,6 @@ async def approve_join_request(
                     detail="Join request not found"
                 )
 
-            # Verify admin has permission
             has_permission = PermissionService.check_permission(
                 db=db,
                 user_id=str(current_user.id),
@@ -342,7 +296,6 @@ async def approve_join_request(
                     detail="You don't have permission to approve join requests"
                 )
 
-            # Convert role string to enum
             try:
                 role = UserRole(request.role.lower())
             except ValueError:
@@ -351,12 +304,10 @@ async def approve_join_request(
                     detail=f"Invalid role: {request.role}"
                 )
 
-            # Approve join request
             join_request.status = JoinRequestStatus.APPROVED
             join_request.approved_by = current_user.id
             join_request.approved_at = datetime.now()
 
-            # Create user family tree role
             user_role = UserFamilyTreeRole(
                 user_id=join_request.user_id,
                 family_tree_id=join_request.family_tree_id,
@@ -368,13 +319,6 @@ async def approve_join_request(
             db.add(user_role)
             db.commit()
             db.refresh(join_request)
-
-            # TODO: Notify user about approval
-            # await NotificationService.notify_join_request_approved(
-            #     user_id=join_request.user_id,
-            #     family_tree_name=get_family_tree_name(join_request.family_tree_id),
-            #     role=request.role,
-            # )
 
         return {
             "id": str(join_request.id),
@@ -402,6 +346,7 @@ async def approve_join_request(
 async def reject_join_request(
     request_id: str,
     request: RejectJoinRequestRequest,
+    current_user: User = Depends(get_current_user),
 ):
     """
     Reject a join request.
@@ -413,18 +358,8 @@ async def reject_join_request(
     Returns:
         dict: Updated join request
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
-            # Get join request to get family_tree_id
             join_request = db.query(JoinRequest).filter_by(id=request_id, deleted_at=None).first()
 
             if not join_request:
@@ -433,7 +368,6 @@ async def reject_join_request(
                     detail="Join request not found"
                 )
 
-            # Verify admin has permission
             has_permission = PermissionService.check_permission(
                 db=db,
                 user_id=str(current_user.id),
@@ -446,7 +380,6 @@ async def reject_join_request(
                     detail="You don't have permission to reject join requests"
                 )
 
-            # Reject join request
             join_request.status = JoinRequestStatus.REJECTED
             join_request.approved_by = current_user.id
             join_request.approved_at = datetime.now()
@@ -454,13 +387,6 @@ async def reject_join_request(
 
             db.commit()
             db.refresh(join_request)
-
-            # TODO: Notify user about rejection
-            # await NotificationService.notify_join_request_rejected(
-            #     user_id=join_request.user_id,
-            #     family_tree_name=get_family_tree_name(join_request.family_tree_id),
-            #     rejection_reason=request.rejection_reason,
-            # )
 
         return {
             "id": str(join_request.id),
@@ -485,7 +411,10 @@ async def reject_join_request(
 
 
 @router.delete("/join-requests/{request_id}")
-async def cancel_join_request(request_id: str):
+async def cancel_join_request(
+    request_id: str,
+    current_user: User = Depends(get_current_user),
+):
     """
     Cancel a pending join request.
 
@@ -495,16 +424,7 @@ async def cancel_join_request(request_id: str):
     Returns:
         dict: Updated join request
     """
-    # Get current user from authentication
-    current_user = get_current_user()
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
     try:
-        # Query database
         with get_db_session() as db:
             join_request = db.query(JoinRequest).filter_by(id=request_id, deleted_at=None).first()
 
@@ -514,7 +434,6 @@ async def cancel_join_request(request_id: str):
                     detail="Join request not found"
                 )
 
-            # Only owner can cancel
             if str(join_request.user_id) != str(current_user.id):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
@@ -527,7 +446,6 @@ async def cancel_join_request(request_id: str):
                     detail=f"Cannot cancel {join_request.status.value} join request"
                 )
 
-            # Cancel join request
             join_request.status = JoinRequestStatus.CANCELLED
             db.commit()
 

@@ -2,13 +2,12 @@
 Export job model
 """
 
-from sqlalchemy import Column, String, DateTime, Integer, Text, Enum as SQLEnum
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, String, DateTime, Integer, Text, Enum as SQLEnum, ForeignKey
 from datetime import datetime
 import uuid
 import enum
 
-from backend.src.db.base import Base
+from src.db.connection import Base
 
 
 class ExportJobStatus(str, enum.Enum):
@@ -41,9 +40,9 @@ class ExportJob(Base):
     """
     __tablename__ = "export_jobs"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    family_tree_id = Column(UUID(as_uuid=True), nullable=False, index=True)
-    user_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    family_tree_id = Column(String(36), ForeignKey("family_trees.id"), nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
 
     # Export configuration
     export_format = Column(SQLEnum(ExportFormat), nullable=False, default=ExportFormat.PDF)

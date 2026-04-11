@@ -93,57 +93,59 @@ const FamilyHistory: React.FC<FamilyHistoryProps> = ({ familyTreeId, events, onA
       ) : (
         <Timeline
           mode="left"
-          items={events.map((event) => ({
-            color: getEventColor(event.event_type),
-            dot: <span style={{ fontSize: 14 }}>.</span>,
-            children: (
-              <div>
-                <div
-                  style={{
-                    marginBottom: 8,
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                  }}
-                >
-                  <div>
-                    <Space>
-                      <Tag color={getEventColor(event.event_type)}>
-                        {getEventLabel(event.event_type)}
-                      </Tag>
-                      <span style={{ marginLeft: 8, fontWeight: "bold" }}>
-                        {event.title}
-                      </span>
-                    </Space>
-                    <div style={{ fontSize: "12px", color: "#666", marginTop: 4 }}>
-                      {event.description}
+          items={events.map((event) => {
+            return {
+              color: getEventColor(event.event_type),
+              dot: <span style={{ fontSize: 14 }}>.</span>,
+              children: (
+                <div>
+                  <div
+                    style={{
+                      marginBottom: 8,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <div>
+                      <Space>
+                        <Tag color={getEventColor(event.event_type)}>
+                          {getEventLabel(event.event_type)}
+                        </Tag>
+                        <span style={{ marginLeft: 8, fontWeight: "bold" }}>
+                          {event.title}
+                        </span>
+                      </Space>
+                      <div style={{ fontSize: "12px", color: "#666", marginTop: 4 }}>
+                        {event.description}
+                      </div>
                     </div>
-                  </div>
 
-                  <div style={{ flexShrink: 0 }}>
-                    <Space>
-                      <Button type="link" size="small" icon={<FileTextOutlined />}>
-                        编辑
-                      </Button>
-                      <Popconfirm
-                        title="确定要删除这条历史记录吗？"
-                        onConfirm={() => handleDelete(event.id)}
-                        okText="删除"
-                        okType="danger"
-                        cancelText="取消"
-                      >
-                        <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-                          删除
+                    <div style={{ flexShrink: 0 }}>
+                      <Space>
+                        <Button type="link" size="small" icon={<FileTextOutlined />}>
+                          编辑
                         </Button>
-                      </Popconfirm>
-                    </Space>
-                    <div style={{ fontSize: "12px", color: "#999" }}>
-                      {dayjs(event.event_date).format("YYYY-MM-DD HH:mm")}
+                        <Popconfirm
+                          title="确定要删除这条历史记录吗？"
+                          onConfirm={() => handleDelete(event.id)}
+                          okText="删除"
+                          okType="danger"
+                          cancelText="取消"
+                        >
+                          <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+                            删除
+                          </Button>
+                        </Popconfirm>
+                      </Space>
+                      <div style={{ fontSize: "12px", color: "#999" }}>
+                        {dayjs(event.event_date).format("YYYY-MM-DD HH:mm")}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            },
+              ),
+            };
           })}
         />
       )}

@@ -72,17 +72,17 @@ const JoinRequestCard: React.FC<JoinRequestCardProps> = ({ request }) => {
     return colors[status] || "default";
   };
 
-  const handleApprove = () => {
+  const handleApprove = (role?: string) => {
     approveMutation.mutate({
       requestId: request.id,
-      data: { role: "viewer" },
+      data: { role: role || "viewer" },
     });
   };
 
-  const handleReject = () => {
+  const handleReject = (reason?: string) => {
     rejectMutation.mutate({
       requestId: request.id,
-      data: { rejectionReason: "" },
+      data: { rejectionReason: reason || "" },
     });
   };
 
@@ -91,7 +91,7 @@ const JoinRequestCard: React.FC<JoinRequestCardProps> = ({ request }) => {
   };
 
   const isPending = request.status === "pending";
-  const isOwnRequest = request.userId === "current-user-id"; // TODO: Get current user ID
+  const isOwnRequest = false;
 
   return (
     <Card

@@ -2,12 +2,26 @@ import React, { useEffect } from "react";
 import ReactECharts, { EChartsReactCore, EChartsOption } from "echarts-for-react";
 
 interface RadiationChartProps {
-  data: any[];
+  data: any;
   centerName?: string;
 }
 
-const RadiationChart: React.FC<RadiationChartProps> = ({ data, centerName }) => {
+function extractRadialData(data: any): any[] {
+  if (!data) return [];
+  if (Array.isArray(data)) return data;
+  if (data.nodes) {
+    return data.nodes.map((n: any) => ({
+      name: n.name || n.id,
+      value: 1,
+      children: [],
+    }));
+  }
+  return [];
+}
+
+const RadiationChart: React.FC<RadiationChartProps> = ({ data: rawData, centerName }) => {
   const [chartOption, setChartOption] = React.useState<EChartsOption>({});
+  const data = React.useMemo(() => extractRadialData(rawData), [rawData]);
 
   useEffect(() => {
     if (data && data.length > 0) {

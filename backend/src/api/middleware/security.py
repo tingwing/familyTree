@@ -2,6 +2,7 @@
 Security middleware for adding secure headers and security policies
 """
 
+from datetime import datetime
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
