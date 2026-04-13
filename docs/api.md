@@ -1,30 +1,30 @@
-# API Usage Documentation
+# API 使用文档
 
-**Version**: v1.0.0
-**Base URL**: `https://api.familytree.com/api/v1`
+**版本**：v1.0.0
+**基础 URL**：`https://api.familytree.com/api/v1`
 
-## Authentication
+## 身份认证
 
-All API requests (except public endpoints) require authentication using JWT tokens in the Authorization header:
+所有 API 请求（公开端点除外）均需使用 JWT 令牌在 Authorization 请求头中进行身份认证：
 
 ```
 Authorization: Bearer <your_access_token>
 ```
 
-### Token Refresh
+### 令牌刷新
 
-Access tokens expire after 1 hour. Refresh tokens can be used to get new access tokens.
+访问令牌在 1 小时后过期。可使用刷新令牌获取新的访问令牌。
 
-**Endpoint**: `POST /auth/refresh`
+**端点**：`POST /auth/refresh`
 
-**Request**:
+**请求**：
 ```json
 {
   "refresh_token": "<your_refresh_token>"
 }
 ```
 
-**Response**:
+**响应**：
 ```json
 {
   "access_token": "<new_access_token>",
@@ -33,13 +33,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Getting Current User
+### 获取当前用户
 
-**Endpoint**: `GET /auth/me`
+**端点**：`GET /auth/me`
 
-**Headers**: Requires authentication
+**请求头**：需要身份认证
 
-**Response**:
+**响应**：
 ```json
 {
   "id": "<user_id>",
@@ -50,20 +50,20 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-## Family Trees
+## 族谱
 
-### List Family Trees
+### 族谱列表
 
-**Endpoint**: `GET /family-trees`
+**端点**：`GET /family-trees`
 
-**Query Parameters**:
-- `skip`: Pagination skip (default: 0)
-- `limit`: Pagination limit (default: 20)
-- `search`: Search query (searches in name and description)
-- `family_name`: Filter by family name
-- `privacy_level`: Filter by privacy level
+**查询参数**：
+- `skip`：分页偏移量（默认：0）
+- `limit`：分页限制（默认：20）
+- `search`：搜索关键词（搜索名称和描述）
+- `family_name`：按姓氏筛选
+- `privacy_level`：按隐私级别筛选
 
-**Response**:
+**响应**：
 ```json
 {
   "data": [
@@ -87,13 +87,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Create Family Tree
+### 创建族谱
 
-**Endpoint**: `POST /family-trees`
+**端点**：`POST /family-trees`
 
-**Headers**: Requires authentication
+**请求头**：需要身份认证
 
-**Request**:
+**请求**：
 ```json
 {
   "name": "张氏族谱",
@@ -103,7 +103,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**: 201 Created
+**响应**：201 Created
 ```json
 {
   "data": {
@@ -118,13 +118,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Get Family Tree
+### 获取族谱
 
-**Endpoint**: `GET /family-trees/{id}`
+**端点**：`GET /family-trees/{id}`
 
-**Headers**: Requires authentication + permission check
+**请求头**：需要身份认证 + 权限检查
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "data": {
@@ -140,13 +140,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Update Family Tree
+### 更新族谱
 
-**Endpoint**: `PUT /family-trees/{id}`
+**端点**：`PUT /family-trees/{id}`
 
-**Headers**: Requires authentication + permission check (owner or admin)
+**请求头**：需要身份认证 + 权限检查（所有者或管理员）
 
-**Request**:
+**请求**：
 ```json
 {
   "name": "张氏族谱（更新）",
@@ -155,7 +155,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "data": {
@@ -170,13 +170,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Delete Family Tree
+### 删除族谱
 
-**Endpoint**: `DELETE /family-trees/{id}`
+**端点**：`DELETE /family-trees/{id}`
 
-**Headers**: Requires authentication + permission check (owner only)
+**请求头**：需要身份认证 + 权限检查（仅所有者）
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "data": {
@@ -185,19 +185,19 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-## Members
+## 成员
 
-### List Members
+### 成员列表
 
-**Endpoint**: `GET /members/family-tree/{family_tree_id}`
+**端点**：`GET /members/family-tree/{family_tree_id}`
 
-**Query Parameters**:
-- `skip`: Pagination skip (default: 0)
-- `limit`: Pagination limit (default: 20)
+**查询参数**：
+- `skip`：分页偏移量（默认：0）
+- `limit`：分页限制（默认：20）
 
-**Headers**: Requires authentication + permission check (any role)
+**请求头**：需要身份认证 + 权限检查（任意角色）
 
-**Response**:
+**响应**：
 ```json
 {
   "data": [
@@ -224,13 +224,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Create Member
+### 创建成员
 
-**Endpoint**: `POST /members`
+**端点**：`POST /members`
 
-**Headers**: Requires authentication + permission check (editor+)
+**请求头**：需要身份认证 + 权限检查（编辑者及以上）
 
-**Request**:
+**请求**：
 ```json
 {
   "family_tree_id": "<family_tree_id>",
@@ -242,7 +242,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**: 201 Created
+**响应**：201 Created
 ```json
 {
   "data": {
@@ -259,13 +259,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Update Member
+### 更新成员
 
-**Endpoint**: `PUT /members/{member_id}`
+**端点**：`PUT /members/{member_id}`
 
-**Headers**: Requires authentication + permission check (editor+)
+**请求头**：需要身份认证 + 权限检查（编辑者及以上）
 
-**Request**:
+**请求**：
 ```json
 {
   "name": "张四",
@@ -273,7 +273,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "data": {
@@ -285,13 +285,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Delete Member
+### 删除成员
 
-**Endpoint**: `DELETE /members/{member_id}`
+**端点**：`DELETE /members/{member_id}`
 
-**Headers**: Requires authentication + permission check (admin+)
+**请求头**：需要身份认证 + 权限检查（管理员及以上）
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "data": {
@@ -300,15 +300,15 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-## Relationships
+## 关系
 
-### Create Relationship
+### 创建关系
 
-**Endpoint**: `POST /members/relationships`
+**端点**：`POST /members/relationships`
 
-**Headers**: Requires authentication + permission check (editor+)
+**请求头**：需要身份认证 + 权限检查（编辑者及以上）
 
-**Request**:
+**请求**：
 ```json
 {
   "from_member_id": "<parent_member_id>",
@@ -318,7 +318,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**: 201 Created
+**响应**：201 Created
 ```json
 {
   "data": {
@@ -332,19 +332,19 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-## Visualizations
+## 可视化
 
-### Hierarchical Tree
+### 层级树
 
-**Endpoint**: `GET /family-trees/{id}/visualization/hierarchical`
+**端点**：`GET /family-trees/{id}/visualization/hierarchical`
 
-**Query Parameters**:
-- `root_member_id`: Optional root member ID
-- `max_depth`: Maximum depth to return (default: 5)
+**查询参数**：
+- `root_member_id`：可选的根成员 ID
+- `max_depth`：返回的最大深度（默认：5）
 
-**Headers**: Requires authentication + permission check (viewer+)
+**请求头**：需要身份认证 + 权限检查（查看者及以上）
 
-**Response**:
+**响应**：
 ```json
 {
   "data": {
@@ -375,25 +375,25 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Radial Tree
+### 径向树
 
-**Endpoint**: `GET /family-trees/{id}/visualization/radial`
+**端点**：`GET /family-trees/{id}/visualization/radial`
 
-**Query Parameters**: Same as hierarchical
+**查询参数**：与层级树相同
 
-**Headers**: Requires authentication + permission check (viewer+)
+**请求头**：需要身份认证 + 权限检查（查看者及以上）
 
-**Response**: Same format as hierarchical, with additional `center_node` field.
+**响应**：格式与层级树相同，额外包含 `center_node` 字段。
 
-## Exports
+## 导出
 
-### Export Family Tree to PDF
+### 导出族谱为 PDF
 
-**Endpoint**: `POST /family-trees/{id}/export/pdf`
+**端点**：`POST /family-trees/{id}/export/pdf`
 
-**Headers**: Requires authentication + permission check (viewer+)
+**请求头**：需要身份认证 + 权限检查（查看者及以上）
 
-**Request**:
+**请求**：
 ```json
 {
   "format": "pdf",
@@ -402,7 +402,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**: 200 OK (async job creation)
+**响应**：200 OK（异步任务创建）
 ```json
 {
   "data": {
@@ -414,13 +414,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Get Export Status
+### 获取导出状态
 
-**Endpoint**: `GET /family-trees/{id}/export/status/{export_id}`
+**端点**：`GET /family-trees/{id}/export/status/{export_id}`
 
-**Headers**: Requires authentication
+**请求头**：需要身份认证
 
-**Response**:
+**响应**：
 ```json
 {
   "data": {
@@ -433,15 +433,15 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-## Join Requests
+## 加入申请
 
-### Create Join Request
+### 创建加入申请
 
-**Endpoint**: `POST /family-trees/{id}/join-requests`
+**端点**：`POST /family-trees/{id}/join-requests`
 
-**Headers**: Requires authentication
+**请求头**：需要身份认证
 
-**Request**:
+**请求**：
 ```json
 {
   "relationship_info": "我是张三的儿子，祖籍河南省",
@@ -449,7 +449,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**: 201 Created
+**响应**：201 Created
 ```json
 {
   "data": {
@@ -463,20 +463,20 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Approve Join Request
+### 批准加入申请
 
-**Endpoint**: `PUT /join-requests/{id}/approve`
+**端点**：`PUT /join-requests/{id}/approve`
 
-**Headers**: Requires authentication + permission check (admin+)
+**请求头**：需要身份认证 + 权限检查（管理员及以上）
 
-**Request**:
+**请求**：
 ```json
 {
   "role": "viewer"
 }
 ```
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "data": {
@@ -488,18 +488,18 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-## Permissions
+## 权限
 
-### Get User Permissions
+### 获取用户权限
 
-**Endpoint**: `GET /users/{user_id}/permissions`
+**端点**：`GET /users/{user_id}/permissions`
 
-**Query Parameters**:
-- `family_tree_id`: Optional family tree ID to get permissions for specific tree
+**查询参数**：
+- `family_tree_id`：可选的族谱 ID，用于获取特定族谱的权限
 
-**Headers**: Requires authentication (users can only view their own permissions)
+**请求头**：需要身份认证（用户只能查看自己的权限）
 
-**Response**:
+**响应**：
 ```json
 {
   "data": {
@@ -516,13 +516,13 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-### Check Permission
+### 检查权限
 
-**Endpoint**: `POST /permissions/check`
+**端点**：`POST /permissions/check`
 
-**Headers**: Requires authentication
+**请求头**：需要身份认证
 
-**Request**:
+**请求**：
 ```json
 {
   "family_tree_id": "<family_tree_id>",
@@ -530,7 +530,7 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-**Response**:
+**响应**：
 ```json
 {
   "data": {
@@ -542,9 +542,9 @@ Access tokens expire after 1 hour. Refresh tokens can be used to get new access 
 }
 ```
 
-## Error Responses
+## 错误响应
 
-All errors follow this format:
+所有错误均遵循以下格式：
 
 ```json
 {
@@ -561,19 +561,19 @@ All errors follow this format:
 }
 ```
 
-### Common Error Codes
+### 常见错误码
 
-- `VALIDATION_ERROR`: Invalid input data
-- `AUTHENTICATION_ERROR`: Invalid or expired token
-- `PERMISSION_DENIED`: Insufficient permissions
-- `NOT_FOUND`: Resource not found
-- `CONFLICT`: Resource conflict (version mismatch, duplicate)
-- `RATE_LIMIT_EXCEEDED`: Too many requests
-- `INTERNAL_ERROR`: Server error
+- `VALIDATION_ERROR`：输入数据无效
+- `AUTHENTICATION_ERROR`：令牌无效或已过期
+- `PERMISSION_DENIED`：权限不足
+- `NOT_FOUND`：资源未找到
+- `CONFLICT`：资源冲突（版本不匹配、重复）
+- `RATE_LIMIT_EXCEEDED`：请求过于频繁
+- `INTERNAL_ERROR`：服务器错误
 
-### Rate Limiting
+### 速率限制
 
-When rate limited, the response includes these headers:
+当触发速率限制时，响应将包含以下请求头：
 
 ```
 X-RateLimit-Limit: 100
@@ -582,15 +582,15 @@ X-RateLimit-Reset: 1640995200
 Retry-After: 60
 ```
 
-## Pagination
+## 分页
 
-All list endpoints support pagination:
+所有列表端点均支持分页：
 
-**Query Parameters**:
-- `skip`: Number of items to skip
-- `limit`: Number of items per page (max: 100)
+**查询参数**：
+- `skip`：跳过的条目数
+- `limit`：每页条目数（最大：100）
 
-**Response**:
+**响应**：
 ```json
 {
   "pagination": {
@@ -604,15 +604,15 @@ All list endpoints support pagination:
 }
 ```
 
-## Health Checks
+## 健康检查
 
-### Health Check
+### 健康状态检查
 
-**Endpoint**: `GET /health`
+**端点**：`GET /health`
 
-**Authentication**: None (public)
+**身份认证**：无需认证（公开）
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "status": "healthy",
@@ -620,13 +620,13 @@ All list endpoints support pagination:
 }
 ```
 
-### Readiness Check
+### 就绪状态检查
 
-**Endpoint**: `GET /health/readiness`
+**端点**：`GET /health/readiness`
 
-**Authentication**: None (public)
+**身份认证**：无需认证（公开）
 
-**Response**: 200 OK
+**响应**：200 OK
 ```json
 {
   "status": "ready",
@@ -637,9 +637,9 @@ All list endpoints support pagination:
 }
 ```
 
-## SDK Usage
+## SDK 使用
 
-The API provides auto-generated SDKs from OpenAPI spec:
+API 提供基于 OpenAPI 规范自动生成的 SDK：
 
 ### JavaScript/TypeScript
 
@@ -685,27 +685,27 @@ tree = client.family_trees.create(
 )
 ```
 
-## Rate Limits
+## 速率限制
 
-- **Unauthenticated**: 100 requests per minute
-- **Authenticated (Free tier)**: 500 requests per minute
-- **Authenticated (Professional tier)**: 2000 requests per minute
-- **Authenticated (Enterprise tier)**: 5000 requests per minute
+- **未认证**：每分钟 100 次请求
+- **已认证（免费版）**：每分钟 500 次请求
+- **已认证（专业版）**：每分钟 2000 次请求
+- **已认证（企业版）**：每分钟 5000 次请求
 
-## Best Practices
+## 最佳实践
 
-1. **Always use HTTPS**: All API calls must use HTTPS
-2. **Handle errors gracefully**: Always check the error response before retrying
-3. **Use exponential backoff**: For rate limits, retry with increasing delays
-4. **Cache responses**: Cache list endpoints for 5 minutes
-5. **Validate input**: Always validate data before sending
-6. **Use pagination**: Don't request all items at once
-7. **Check permissions**: Verify user has required permissions before operations
-8. **Handle version conflicts**: Use optimistic locking for concurrent edits
+1. **始终使用 HTTPS**：所有 API 调用必须使用 HTTPS
+2. **妥善处理错误**：重试前务必检查错误响应
+3. **使用指数退避**：遇到速率限制时，以递增的延迟进行重试
+4. **缓存响应**：列表端点的响应可缓存 5 分钟
+5. **验证输入**：发送前务必验证数据
+6. **使用分页**：不要一次性请求所有条目
+7. **检查权限**：执行操作前确认用户具有所需权限
+8. **处理版本冲突**：并发编辑时使用乐观锁
 
-## Support
+## 技术支持
 
-For API support and questions:
-- Email: api@familytree.com
-- Documentation: https://docs.familytree.com
-- Status Page: https://status.familytree.com
+如需 API 支持或有任何疑问：
+- 邮箱：api@familytree.com
+- 文档：https://docs.familytree.com
+- 状态页：https://status.familytree.com

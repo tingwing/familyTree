@@ -1,4 +1,4 @@
-# 多家族族谱 SaaS 平台 | Multi-Family Genealogy SaaS Platform
+# 多家族族谱 SaaS 平台
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Python: 3.11+](https://img.shields.io/badge/Python-3.11+-green.svg)](https://www.python.org/)
@@ -9,13 +9,7 @@
 
 ---
 
-## 📋 项目简介 | Project Overview
-
-[中文](#中文版本) | [English](#english-version)
-
----
-
-## 中文版本
+## 📋 项目简介
 
 ### 项目描述
 
@@ -268,276 +262,23 @@ VITE_APP_NAME=FamilyTree SaaS
 
 ---
 
-## English Version
+## 📊 项目状态
 
-### Project Description
+- **当前分支**: `001-family-tree-saas`
+- **状态**: 🚧 开发中 - Phase 1: Setup
+- **MVP 目标**: 2026 年 Q2
+- **最新提交**: [提交历史](https://github.com/tingwing/familyTree/commits/001-family-tree-saas)
 
-Multi-Family Genealogy SaaS Platform is a cloud-based multi-family genealogy management system designed to help users create, manage, and share family history. The system supports multi-family isolation, multiple visualization formats, member relationship management, PDF export, and provides tiered subscription services through a SaaS model.
+## 🔗 链接
 
-### Core Features (MVP)
-
-- ✅ **User Authentication & Authorization**: JWT-based authentication with 5 role types (owner, admin, editor, viewer, guest)
-- ✅ **Family Tree Creation & Management**: Create, edit, delete family trees with multi-family isolation
-- ✅ **Member Management**: Add, edit, delete family members with relationship management (parent, child, spouse, sibling)
-- ✅ **Multiple Visualization Formats**: 4 family tree display formats (hierarchical, radial, vertical, horizontal)
-- ✅ **Family History Management**: Record and manage family history events
-- ✅ **PDF Export**: Export family trees as PDF documents
-- ✅ **Search & Discovery**: Search existing family trees and request to join
-- ✅ **Join Request System**: Admin review of join requests with approve/reject functionality
-- ✅ **Role-Based Permission Control**: Fine-grained operation-level permission management
-- ✅ **Audit Logging**: Record all critical operations for data tracking
-
-### Tech Stack
-
-#### Backend Tech Stack
-- **Language**: Python 3.11+
-- **Framework**: FastAPI 0.109.0
-- **ORM**: SQLAlchemy 2.0+
-- **Database**: PostgreSQL 15+
-- **Cache**: Redis 7-alpine
-- **Authentication**: PyJWT + Passlib (bcrypt)
-- **Testing**: pytest 7.4.4 + pytest-asyncio
-- **Logging**: structlog
-- **Containerization**: Docker + Docker Compose
-
-#### Frontend Tech Stack
-- **Language**: TypeScript 5.0+
-- **Framework**: React 18+
-- **Build Tool**: Vite 5.0+
-- **State Management**: Zustand 4.4.7 (UI) + TanStack Query 5.0+ (Server State)
-- **UI Component Library**: Ant Design 5.12.8
-- **Chart Visualization**: ECharts 5.4.3
-- **HTTP Client**: axios 1.6.5
-- **Date Handling**: Day.js 1.11.10
-- **Form Handling**: React Hook Form
-
-#### DevOps & Monitoring
-- **CI/CD**: GitLab CI
-- **Code Quality**: SonarQube
-- **Monitoring**: Prometheus + Grafana
-- **Containerization**: Docker + Docker Compose
-
-### Project Structure
-
-```
-familyTree/
-├── backend/                  # Backend services
-│   ├── src/
-│   │   ├── models/          # SQLAlchemy data models
-│   │   ├── services/        # Business logic layer
-│   │   ├── api/            # FastAPI routes and endpoints
-│   │   ├── db/             # Database connection and migrations
-│   │   ├── utils/          # Utility functions and validation
-│   │   └── config/         # Configuration management
-│   ├── tests/              # Backend tests
-│   │   ├── unit/           # Unit tests
-│   │   ├── integration/     # Integration tests
-│   │   └── e2e/           # End-to-end tests
-│   ├── requirements.txt     # Python dependencies
-│   ├── pyproject.toml     # Project configuration
-│   └── Dockerfile        # Containerization config
-├── frontend/                # Frontend application
-│   ├── src/
-│   │   ├── components/     # React components
-│   │   ├── pages/          # Page components
-│   │   ├── services/       # API clients
-│   │   ├── store/          # State management
-│   │   ├── utils/          # Utility functions
-│   │   └── types/          # TypeScript type definitions
-│   ├── tests/             # Frontend tests
-│   │   ├── unit/           # Unit tests
-│   │   ├── integration/     # Integration tests
-│   │   └── e2e/           # End-to-end tests (Playwright)
-│   ├── package.json       # Node dependencies
-│   ├── tsconfig.json      # TypeScript configuration
-│   ├── vite.config.ts     # Vite configuration
-│   └── Dockerfile        # Containerization config
-├── specs/                   # Specification documents
-│   └── 001-family-tree-saas/
-│       ├── spec.md          # Feature specification
-│       ├── plan.md          # Implementation plan
-│       ├── tasks.md         # Task list (161 tasks)
-│       ├── data-model.md    # Data model design
-│       ├── tech-stack.md    # Technology stack selection
-│       ├── testing-strategy.md    # Testing strategy
-│       ├── code-quality-standards.md # Code quality standards
-│       └── quickstart.md    # Quick start guide
-├── docker-compose.yml        # Development environment orchestration
-├── .gitlab-ci.yml          # CI/CD configuration
-└── README.md               # This file
-```
-
-### Quick Start
-
-#### Prerequisites
-
-- **Python 3.11+**
-- **Node.js 18+**
-- **Docker & Docker Compose**
-- **Git**
-- **PostgreSQL Client** (optional, recommended: pgAdmin or DBeaver)
-
-#### 1. Clone Repository
-
-```bash
-git clone https://github.com/tingwing/familyTree.git
-cd familyTree
-git checkout 001-family-tree-saas
-```
-
-#### 2. Start Development Environment
-
-```bash
-# Start all services with Docker Compose
-docker-compose up -d
-
-# Services include:
-# - PostgreSQL (port 5432)
-# - Redis (port 6379)
-# - Backend API (port 8000)
-# - Frontend (port 5173)
-```
-
-#### 3. Access Application
-
-- **Frontend Application**: http://localhost:5173
-- **Backend API**: http://localhost:8000
-- **API Documentation**: http://localhost:8000/docs
-
-#### 4. Manual Setup (Optional)
-
-For detailed setup instructions, please refer to: [specs/001-family-tree-saas/quickstart.md](specs/001-family-tree-saas/quickstart.md)
-
-### Development Guidelines
-
-#### Code Standards
-
-All code must follow these standards:
-- **Python**: Follow PEP 8, use Black for formatting, Ruff for linting, MyPy for type checking
-- **TypeScript**: Follow ESLint rules, use Prettier for formatting
-- **Code Quality**: SonarQube rating >= B
-
-For detailed standards, please refer to: [specs/001-family-tree-saas/code-quality-standards.md](specs/001-family-tree-saas/code-quality-standards.md)
-
-#### Testing Requirements
-
-**Core Principle**: Each module must have unit tests completed before starting the next task.
-
-#### Test Coverage Targets
-
-| Module Type | Backend Coverage | Frontend Coverage |
-|-------------|------------------|-------------------|
-| Model / Components Layer | 80% | 75% |
-| Service / Services Layer | 75% | 70% |
-| API / Hooks Layer | 70% | 70% |
-| Utils Layer | 80% | 80% |
-| **Overall** | 70% | 70% |
-
-#### Test Execution Workflow
-
-1. Write module code
-2. Write unit tests
-3. Run unit tests
-4. Check test coverage
-5. Commit code (must include tests)
-6. Start next module
-
-For detailed testing strategy, please refer to: [specs/001-family-tree-saas/testing-strategy.md](specs/001-family-tree-saas/testing-strategy.md)
-
-### Task List
-
-The project is divided into 5 phases with 161 tasks total:
-
-| Phase | Tasks | Estimated Time | Description |
-|--------|--------|---------------|-------------|
-| **Phase 1: Setup** | 14 | 2 weeks | Project initialization and environment setup |
-| **Phase 2: Foundational** | 28 | 2 weeks | Core infrastructure and authentication |
-| **Phase 3: User Story 1** | 55 | 5 weeks | Create and manage family tree (MVP Core) |
-| **Phase 4: User Story 2** | 35 | 3 weeks | Join existing family tree (MVP Core) |
-| **Phase 5: Polish** | 29 | 4 weeks | Performance optimization and security hardening |
-| **Total** | **161** | **16 weeks** | |
-
-For complete task list, please refer to: [specs/001-family-tree-saas/tasks.md](specs/001-family-tree-saas/tasks.md)
-
-### Deployment
-
-#### Production Deployment
-
-```bash
-# Build production images
-docker-compose -f docker-compose.prod.yml build
-
-# Start production services
-docker-compose -f docker-compose.prod.yml up -d
-
-# Check service status
-docker-compose -f docker-compose.prod.yml ps
-```
-
-#### Environment Variables Configuration
-
-Create `.env` file:
-
-```bash
-# Backend configuration
-DATABASE_URL=postgresql://user:password@db:5432/familytree
-REDIS_URL=redis://redis:6379/0
-JWT_SECRET_KEY=your-secret-key-here
-ENVIRONMENT=production
-
-# Frontend configuration
-VITE_API_URL=https://api.yourdomain.com
-VITE_APP_NAME=FamilyTree SaaS
-```
-
-### Contributing
-
-We welcome contributions! Please follow these steps:
-
-1. Fork this repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'feat: Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-**Commit Message Convention**:
-- `feat:` New feature
-- `fix:` Bug fix
-- `docs:` Documentation update
-- `style:` Code formatting
-- `refactor:` Code refactoring
-- `test:` Testing related
-- `chore:` Build/toolchain related
-
-### License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details
-
-### Contact
-
-- **Maintainer**: tingwing
-- **Email**: 499259679@qq.com
-- **Project URL**: https://github.com/tingwing/familyTree
-
----
-
-## 📊 Project Status
-
-- **Current Branch**: `001-family-tree-saas`
-- **Status**: 🚧 In Development - Phase 1: Setup
-- **MVP Target**: Q2 2026
-- **Latest Commit**: [Commit History](https://github.com/tingwing/familyTree/commits/001-family-tree-saas)
-
-## 🔗 Links
-
-- **Feature Specification**: [spec.md](specs/001-family-tree-saas/spec.md)
-- **Implementation Plan**: [plan.md](specs/001-family-tree-saas/plan.md)
-- **Task List**: [tasks.md](specs/001-family-tree-saas/tasks.md)
-- **Data Model**: [data-model.md](specs/001-family-tree-saas/data-model.md)
-- **Tech Stack**: [tech-stack.md](specs/001-family-tree-saas/tech-stack.md)
-- **Testing Strategy**: [testing-strategy.md](specs/001-family-tree-saas/testing-strategy.md)
-- **Code Quality Standards**: [code-quality-standards.md](specs/001-family-tree-saas/code-quality-standards.md)
-- **Quick Start Guide**: [quickstart.md](specs/001-family-tree-saas/quickstart.md)
+- **功能规范**: [spec.md](specs/001-family-tree-saas/spec.md)
+- **实施计划**: [plan.md](specs/001-family-tree-saas/plan.md)
+- **任务清单**: [tasks.md](specs/001-family-tree-saas/tasks.md)
+- **数据模型**: [data-model.md](specs/001-family-tree-saas/data-model.md)
+- **技术栈**: [tech-stack.md](specs/001-family-tree-saas/tech-stack.md)
+- **测试策略**: [testing-strategy.md](specs/001-family-tree-saas/testing-strategy.md)
+- **代码质量规范**: [code-quality-standards.md](specs/001-family-tree-saas/code-quality-standards.md)
+- **快速开始**: [quickstart.md](specs/001-family-tree-saas/quickstart.md)
 
 ---
 

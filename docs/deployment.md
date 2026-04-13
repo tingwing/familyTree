@@ -1,21 +1,21 @@
-# Deployment Guide
+# 部署指南
 
-This guide covers deploying the Family Tree SaaS platform to production.
+本指南涵盖将族谱 SaaS 平台部署到生产环境的完整流程。
 
-## Table of Contents
+## 目录
 
-1. [Prerequisites](#prerequisites)
-2. [Environment Setup](#environment-setup)
-3. [Docker Deployment](#docker-deployment)
-4. [Kubernetes Deployment](#kubernetes-deployment)
-5. [Database Migrations](#database-migrations)
-6. [Monitoring Setup](#monitoring-setup)
-7. [Rollback Procedures](#rollback-procedures)
-8. [Troubleshooting](#troubleshooting)
+1. [前置条件](#prerequisites)
+2. [环境配置](#environment-setup)
+3. [Docker 部署](#docker-deployment)
+4. [Kubernetes 部署](#kubernetes-deployment)
+5. [数据库迁移](#database-migrations)
+6. [监控配置](#monitoring-setup)
+7. [回滚流程](#rollback-procedures)
+8. [故障排查](#troubleshooting)
 
-## Prerequisites
+## 前置条件
 
-### Required Software
+### 必备软件
 
 - Docker 20.10+
 - Docker Compose 2.0+
@@ -25,20 +25,20 @@ This guide covers deploying the Family Tree SaaS platform to production.
 - Node.js 18+
 - Git
 
-### Required Services
+### 必备服务
 
-- GitHub/GitLab for code repository
-- Cloud provider (AWS, GCP, Azure, or on-premises)
-- Domain name and DNS configuration
-- SSL/TLS certificate
-- Object storage (AWS S3, GCS, or compatible)
-- Email service (optional, for notifications)
+- GitHub/GitLab 代码仓库
+- 云服务提供商（AWS、GCP、Azure 或本地机房）
+- 域名及 DNS 配置
+- SSL/TLS 证书
+- 对象存储（AWS S3、GCS 或兼容服务）
+- 邮件服务（可选，用于通知）
 
-## Environment Setup
+## 环境配置
 
-### Environment Variables
+### 环境变量
 
-Create a `.env` file in the project root:
+在项目根目录创建 `.env` 文件：
 
 ```bash
 # Database
@@ -88,54 +88,54 @@ ENABLE_PROMETHEUS=true
 PROMETHEUS_PORT=9090
 ```
 
-### Production Checklist
+### 生产环境检查清单
 
-Before deploying to production:
+部署到生产环境前：
 
-- [ ] All environment variables configured
-- [ ] Database migrations run and verified
-- [ ] SSL/TLS certificates installed
-- [ ] DNS properly configured
-- [ ] Firewall rules set (ports 8000, 5432, 6379)
-- [ ] Monitoring endpoints accessible
-- [ ] Log aggregation configured
-- [ ] Backup procedures tested
-- [ ] CDN configured (for frontend)
-- [ ] CDN caching configured (for API)
-- [ ] Rate limiting configured
-- [ ] Security headers enabled
-- [ ] API keys disabled (unless required)
+- [ ] 所有环境变量已配置
+- [ ] 数据库迁移已执行并验证
+- [ ] SSL/TLS 证书已安装
+- [ ] DNS 已正确配置
+- [ ] 防火墙规则已设置（端口 8000、5432、6379）
+- [ ] 监控端点可访问
+- [ ] 日志聚合已配置
+- [ ] 备份流程已测试
+- [ ] CDN 已配置（前端）
+- [ ] CDN 缓存已配置（API）
+- [ ] 速率限制已配置
+- [ ] 安全响应头已启用
+- [ ] API 密钥已禁用（除非需要）
 
-## Docker Deployment
+## Docker 部署
 
-### Quick Start
+### 快速开始
 
-1. Clone the repository:
+1. 克隆仓库：
 ```bash
 git clone https://github.com/tingwing/familyTree.git
 cd familyTree
 ```
 
-2. Configure environment:
+2. 配置环境：
 ```bash
 cp .env.example .env
 nano .env  # Edit with your values
 ```
 
-3. Build and start services:
+3. 构建并启动服务：
 ```bash
 docker-compose up -d
 ```
 
-This will start all services:
-- PostgreSQL (port 5432)
-- Redis (port 6379)
-- Backend API (port 8000)
-- Frontend (port 3000)
+这将启动以下服务：
+- PostgreSQL（端口 5432）
+- Redis（端口 6379）
+- 后端 API（端口 8000）
+- 前端（端口 3000）
 
-### Docker Compose Services
+### Docker Compose 服务
 
-**Backend**:
+**后端**：
 ```yaml
 backend:
   build:
@@ -159,7 +159,7 @@ backend:
     retries: 3
 ```
 
-**Frontend**:
+**前端**：
 ```yaml
 frontend:
   build:
@@ -174,7 +174,7 @@ frontend:
   restart: unless-stopped
 ```
 
-**Database**:
+**数据库**：
 ```yaml
 postgres:
   image: postgres:15-alpine
@@ -190,7 +190,7 @@ postgres:
   restart: unless-stopped
 ```
 
-**Redis**:
+**Redis**：
 ```yaml
 redis:
   image: redis:7-alpine
@@ -201,9 +201,9 @@ redis:
   restart: unless-stopped
 ```
 
-### Docker Build
+### Docker 构建
 
-Build images locally:
+在本地构建镜像：
 ```bash
 # Backend
 docker build -t familytree-backend:latest ./backend
@@ -212,9 +212,9 @@ docker build -t familytree-backend:latest ./backend
 docker build -t familytree-frontend:latest ./frontend
 ```
 
-### Docker Push
+### Docker 推送
 
-Push to container registry:
+推送到容器镜像仓库：
 ```bash
 # Tag and push backend
 docker tag familytree-backend:latest registry.familytree.com/backend:v1.0.0
@@ -225,11 +225,11 @@ docker tag familytree-frontend:latest registry.familytree.com/frontend:v1.0.0
 docker push registry.familytree.com/frontend:v1.0.0
 ```
 
-## Kubernetes Deployment
+## Kubernetes 部署
 
-### Namespace and Resources
+### 命名空间与资源
 
-Create namespace:
+创建命名空间：
 ```bash
 kubectl create namespace familytree
 ```
@@ -250,7 +250,7 @@ data:
 
 ### Secrets
 
-Never commit secrets to git. Use Kubernetes secrets:
+切勿将密钥提交到 git。请使用 Kubernetes Secrets：
 
 ```bash
 kubectl create secret generic familytree-secrets \
@@ -259,7 +259,7 @@ kubectl create secret generic familytree-secrets \
   --from-literal=smtp-password=$(openssl rand -base64 16)
 ```
 
-### Backend Deployment
+### 后端部署
 
 ```yaml
 apiVersion: apps/v1
@@ -325,7 +325,7 @@ spec:
       restartPolicy: Always
 ```
 
-### Frontend Deployment
+### 前端部署
 
 ```yaml
 apiVersion: apps/v1
@@ -367,7 +367,7 @@ spec:
       restartPolicy: Always
 ```
 
-### Service and Ingress
+### Service 与 Ingress
 
 ```yaml
 apiVersion: v1
@@ -451,11 +451,11 @@ spec:
       stabilizationWindowSeconds: 60
 ```
 
-## Database Migrations
+## 数据库迁移
 
-### Running Migrations
+### 执行迁移
 
-Using Alembic to run database migrations:
+使用 Alembic 执行数据库迁移：
 
 ```bash
 # Check current version
@@ -472,19 +472,19 @@ alembic upgrade 001_initial_schema
 alembic downgrade -1
 ```
 
-### Production Migration Checklist
+### 生产环境迁移检查清单
 
-- [ ] Backup database before migration
-- [ ] Test migrations in staging first
-- [ ] Monitor migration progress
-- [ ] Verify data integrity after migration
-- [ ] Have rollback plan ready
-- [ ] Monitor performance after migration
-- [ ] Document any manual steps
+- [ ] 迁移前备份数据库
+- [ ] 先在预发布环境测试迁移
+- [ ] 监控迁移进度
+- [ ] 迁移后验证数据完整性
+- [ ] 准备好回滚方案
+- [ ] 迁移后监控性能
+- [ ] 记录所有手动操作步骤
 
-### Automated Migrations
+### 自动化迁移
 
-Use Kubernetes InitContainers for automated migrations:
+使用 Kubernetes InitContainers 实现自动化迁移：
 
 ```yaml
 apiVersion: v1
@@ -501,11 +501,11 @@ spec:
           name: familytree-config
 ```
 
-## Monitoring Setup
+## 监控配置
 
-### Prometheus Metrics
+### Prometheus 指标
 
-The application exposes Prometheus metrics at `/metrics`:
+应用在 `/metrics` 端点暴露 Prometheus 指标：
 
 ```yaml
 # Prometheus ConfigMap
@@ -532,18 +532,18 @@ spec:
         protocol: TCP
 ```
 
-### Grafana Dashboards
+### Grafana 仪表盘
 
-Import pre-configured dashboards:
+导入预配置的仪表盘：
 
-1. **API Performance**: Response times, error rates, rate limits
-2. **Database Performance**: Query times, connection pool usage
-3. **Application Health**: Uptime, error rates, request volumes
-4. **Business Metrics**: Active users, family trees created, exports generated
+1. **API 性能**：响应时间、错误率、速率限制
+2. **数据库性能**：查询时间、连接池使用率
+3. **应用健康**：运行时间、错误率、请求量
+4. **业务指标**：活跃用户、创建的族谱数、生成的导出数
 
-### Alerting Rules
+### 告警规则
 
-Configure alerts for:
+配置以下告警：
 
 ```yaml
 # High error rate (> 1%)
@@ -575,11 +575,11 @@ Configure alerts for:
   for: 5m
 ```
 
-## Rollback Procedures
+## 回滚流程
 
-### Database Rollback
+### 数据库回滚
 
-If migration fails:
+如果迁移失败：
 
 ```bash
 # Identify failed migration
@@ -596,9 +596,9 @@ psql -U familytree -c "SELECT COUNT(*) FROM family_tree_members;"
 kubectl logs -n familytree deployment/backend --tail=100
 ```
 
-### Application Rollback
+### 应用回滚
 
-If deployment causes issues:
+如果部署导致问题：
 
 ```bash
 # Rollback to previous image
@@ -612,9 +612,9 @@ kubectl rollout undo deployment/backend --to-revision=<revision> -n familytree
 kubectl rollout status deployment/backend -n familytree
 ```
 
-### Data Recovery
+### 数据恢复
 
-From backups:
+从备份恢复：
 
 ```bash
 # Restore from pg_dump
@@ -627,15 +627,15 @@ pg_restore -U postgres -d familytree -f backup.backup
 psql -U postgres -d familytree -c "\dt"
 ```
 
-## Troubleshooting
+## 故障排查
 
-### Common Issues
+### 常见问题
 
-#### 1. Database Connection Failed
+#### 1. 数据库连接失败
 
-**Symptoms**: Application fails to start, "Connection refused" errors
+**症状**：应用无法启动，出现"Connection refused"错误
 
-**Solutions**:
+**解决方案**：
 ```bash
 # Check database pod
 kubectl get pods -n familytree -l app=postgres
@@ -650,17 +650,17 @@ kubectl rollout restart deployment/backend -n familytree
 echo $DATABASE_URL
 ```
 
-#### 2. High Memory Usage
+#### 2. 内存使用过高
 
-**Symptoms**: Pods being OOMKilled, high memory consumption
+**症状**：Pod 被 OOMKilled，内存消耗过高
 
-**Solutions**:
+**解决方案**：
 ```bash
 # Check pod resources
 kubectl top pods -n familytree
 
 # Increase limits in deployment
-kubectl patch deployment backend -n familytree -p '{"spec":{"template":{"spec":{"containers":[{"name":"backend","resources":{"limits":{"memory":"1Gi"}}}]}}}'
+kubectl patch deployment backend -n familytree -p '{"spec":{"template":{"spec":{"containers":[{"name":"backend","resources":{"limits":{"memory":"1Gi"}}}]}}}}'
 
 # Profile memory usage
 kubectl exec -n familytree -it backend -- python -m memory_profiler
@@ -669,11 +669,11 @@ kubectl exec -n familytree -it backend -- python -m memory_profiler
 # Review database connection pool size
 ```
 
-#### 3. Slow API Response Times
+#### 3. API 响应时间过慢
 
-**Symptoms**: P95 response time > 1s, timeouts
+**症状**：P95 响应时间超过 1 秒，出现超时
 
-**Solutions**:
+**解决方案**：
 ```bash
 # Check database queries
 kubectl exec -n familytree -it postgres -- psql -U familytree -c "SELECT * FROM pg_stat_statements ORDER BY total_time DESC LIMIT 10;"
@@ -693,11 +693,11 @@ kubectl exec -n familytree -it backend -- python -c "import django.core.handlers
 # Scale horizontally
 ```
 
-#### 4. Export Jobs Stuck
+#### 4. 导出任务卡住
 
-**Symptoms**: Export jobs in "processing" state > 30 minutes
+**症状**：导出任务处于"processing"状态超过 30 分钟
 
-**Solutions**:
+**解决方案**：
 ```bash
 # Check Celery worker logs
 kubectl logs -n familytree -l app=celery-worker --tail=100
@@ -729,7 +729,7 @@ print(redis.ping())
 "
 ```
 
-### Health Check Commands
+### 健康检查命令
 
 ```bash
 # Backend health
@@ -751,7 +751,7 @@ time curl https://api.familytree.com/health
 curl https://api.familytree.com/health/detailed | jq '.checks.database'
 ```
 
-### Log Collection
+### 日志收集
 
 ```bash
 # Application logs
@@ -767,26 +767,26 @@ kubectl logs -n familytree --all-containers=true --tail=100
 kubectl logs -n familytree deployment/backend --since-time=2024-01-01T00:00:00Z --until-time=2024-01-01T01:00:00Z
 ```
 
-## Security Best Practices
+## 安全最佳实践
 
-### Production Security Checklist
+### 生产环境安全检查清单
 
-- [ ] Environment variables not in git
-- [ ] Secrets managed by Kubernetes secrets
-- [ ] HTTPS/TLS enabled
-- [ ] Security headers configured
-- [ ] Rate limiting enabled
-- [ ] Input validation enabled
-- [ ] SQL injection protection (parameterized queries)
-- [ ] XSS protection (CSP headers)
-- [ ] CORS properly configured
-- [ ] Dependencies regularly updated
-- [ ] Container images scanned for vulnerabilities
-- [ ] Regular security audits performed
-- [ ] Access logs monitored
-- [ ] Firewall rules reviewed
+- [ ] 环境变量未提交到 git
+- [ ] 密钥由 Kubernetes Secrets 管理
+- [ ] HTTPS/TLS 已启用
+- [ ] 安全响应头已配置
+- [ ] 速率限制已启用
+- [ ] 输入验证已启用
+- [ ] SQL 注入防护（参数化查询）已启用
+- [ ] XSS 防护（CSP 响应头）已启用
+- [ ] CORS 已正确配置
+- [ ] 依赖项定期更新
+- [ ] 容器镜像已进行漏洞扫描
+- [ ] 定期进行安全审计
+- [ ] 访问日志已监控
+- [ ] 防火墙规则已审查
 
-### SSL/TLS Configuration
+### SSL/TLS 配置
 
 ```bash
 # Generate self-signed cert (for testing)
@@ -802,7 +802,7 @@ certbot certonly --standalone -d api.familytree.com
 kubectl create secret tls familytree-tls --cert=tls.crt --key=tls.key
 ```
 
-### Firewall Rules
+### 防火墙规则
 
 ```bash
 # Allow inbound on specific ports only
@@ -818,9 +818,9 @@ kubectl create -f - network-policy.yaml
 kubectl apply -f network-policy.yaml
 ```
 
-## Performance Tuning
+## 性能调优
 
-### Database Tuning
+### 数据库调优
 
 ```postgresql
 # postgresql.conf settings
@@ -840,7 +840,7 @@ pool_size = 20
 max_overflow = 10
 ```
 
-### Redis Tuning
+### Redis 调优
 
 ```bash
 # redis.conf
@@ -850,7 +850,7 @@ save 900 1
 appendonly yes
 ```
 
-### Application Tuning
+### 应用调优
 
 ```bash
 # Gunicorn workers (CPU count * 2 + 1)
@@ -869,9 +869,9 @@ errorlog = /var/log/gunicorn/error.log
 loglevel = info
 ```
 
-## Backup Strategy
+## 备份策略
 
-### Database Backup
+### 数据库备份
 
 ```bash
 # Automated backup script
@@ -898,28 +898,28 @@ aws s3 cp $BACKUP_DIR/$BACKUP_FILE.gz \
   --storage-class STANDARD_IA
 ```
 
-### Restore Procedure
+### 恢复流程
 
-1. Stop application: `kubectl scale deployment/backend --replicas=0 -n familytree`
-2. Restore database from backup
-3. Verify data integrity
-4. Start application: `kubectl scale deployment/backend --replicas=3 -n familytree`
-5. Monitor logs and health checks
+1. 停止应用：`kubectl scale deployment/backend --replicas=0 -n familytree`
+2. 从备份恢复数据库
+3. 验证数据完整性
+4. 启动应用：`kubectl scale deployment/backend --replicas=3 -n familytree`
+5. 监控日志和健康检查
 
-## Support
+## 技术支持
 
-For deployment issues:
-- Documentation: https://docs.familytree.com
-- GitHub Issues: https://github.com/tingwing/familyTree/issues
-- Email: support@familytree.com
-- Slack: #familytree-support
+如遇部署问题：
+- 文档：https://docs.familytree.com
+- GitHub Issues：https://github.com/tingwing/familyTree/issues
+- 邮箱：support@familytree.com
+- Slack：#familytree-support
 
-## Changelog
+## 更新日志
 
 ### v1.0.0 (2024-01-10)
 
-- Initial production deployment
-- Kubernetes manifests
-- Monitoring and alerting configured
-- Security headers enabled
-- Rate limiting implemented
+- 首次生产环境部署
+- Kubernetes 清单配置
+- 监控与告警配置完成
+- 安全响应头已启用
+- 速率限制已实现

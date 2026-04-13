@@ -1,34 +1,34 @@
-# Specification Quality Checklist: Multi-Family Genealogy SaaS Platform
+# 规范质量检查清单：多家族族谱 SaaS 平台
 
-**Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-04-10
-**Feature**: [spec.md](../spec.md)
+**用途**: 在进入规划阶段前验证规范的完整性和质量
+**创建日期**: 2026-04-10
+**功能**: [spec.md](../spec.md)
 
-## Content Quality
+## 内容质量
 
-- [x] No implementation details (languages, frameworks, APIs)
-- [x] Focused on user value and business needs
-- [x] Written for non-technical stakeholders
-- [x] All mandatory sections completed
+- [x] 无实现细节（语言、框架、API）
+- [x] 聚焦用户价值和业务需求
+- [x] 面向非技术利益相关者编写
+- [x] 所有必填章节已完成
 
-## Requirement Completeness
+## 需求完整性
 
-- [x] No [NEEDS CLARIFICATION] markers remain
-- [x] Requirements are testable and unambiguous
-- [x] Success criteria are measurable
-- [x] Success criteria are technology-agnostic (no implementation details)
-- [x] All acceptance scenarios are defined
-- [x] Edge cases are identified
-- [x] Scope is clearly bounded
-- [x] Dependencies and assumptions identified
+- [x] 无 [NEEDS CLARIFICATION] 标记残留
+- [x] 需求可测试且无歧义
+- [x] 成功标准可衡量
+- [x] 成功标准与技术无关（无实现细节）
+- [x] 所有验收场景已定义
+- [x] 边缘案例已识别
+- [x] 范围边界清晰
+- [x] 依赖和假设已识别
 
-## Feature Readiness
+## 功能就绪性
 
-- [x] All functional requirements have clear acceptance criteria
-- [x] User scenarios cover primary flows
-- [x] Feature meets measurable outcomes defined in Success Criteria
-- [x] No implementation details leak into specification
+- [x] 所有功能需求有明确的验收标准
+- [x] 用户场景覆盖主要流程
+- [x] 功能满足成功标准中定义的可衡量成果
+- [x] 无实现细节泄露到规范中
 
-## Notes
+## 备注
 
-All validation items passed. The specification is comprehensive and ready for the next phase (/speckit.clarify or /speckit.plan).
+所有验证项均已通过。规范全面完整，可进入下一阶段（/speckit.clarify 或 /speckit.plan）。

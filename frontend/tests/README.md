@@ -1,8 +1,8 @@
-# Frontend Tests
+# 前端测试
 
-This directory contains all tests for the FamilyTree frontend application.
+本目录包含 FamilyTree 前端应用程序的所有测试。
 
-## Test Structure
+## 测试结构
 
 ```
 tests/
@@ -17,68 +17,68 @@ tests/
 └── vitest.config.ts  # Vitest configuration
 ```
 
-## Running Tests
+## 运行测试
 
-### Run All Tests
+### 运行所有测试
 ```bash
 npm test
 ```
 
-### Run Tests in Watch Mode
+### 以监视模式运行测试
 ```bash
 npm run test:ui
 ```
 
-### Run Tests with Coverage
+### 运行测试并生成覆盖率报告
 ```bash
 npm run test:coverage
 ```
 
-### Run Specific Test File
+### 运行指定测试文件
 ```bash
 npm test auth.test.ts
 ```
 
-### Run Specific Test Suite
+### 运行指定测试套件
 ```bash
 npm test --grep "Authentication"
 npm test --grep "Validation"
 ```
 
-## Test Coverage
+## 测试覆盖率
 
-Coverage reports are generated in the `coverage/` directory:
+覆盖率报告生成在 `coverage/` 目录中：
 
-- **HTML Report**: `coverage/index.html` - Open in browser for interactive view
-- **JSON Report**: `coverage/coverage-final.json` - For CI/CD integration
-- **Text Report**: `coverage/lcov-report/index.txt` - For terminal viewing
+- **HTML 报告**：`coverage/index.html` — 在浏览器中打开以查看交互式报告
+- **JSON 报告**：`coverage/coverage-final.json` — 用于 CI/CD 集成
+- **文本报告**：`coverage/lcov-report/index.txt` — 用于终端查看
 
-### Coverage Thresholds
+### 覆盖率阈值
 
-The following coverage thresholds are enforced:
+强制执行以下覆盖率阈值：
 
-- **Lines**: 70%
-- **Functions**: 70%
-- **Branches**: 70%
-- **Statements**: 70%
+- **行覆盖率**：70%
+- **函数覆盖率**：70%
+- **分支覆盖率**：70%
+- **语句覆盖率**：70%
 
-If coverage falls below these thresholds, the test run will fail.
+如果覆盖率低于这些阈值，测试运行将失败。
 
-## Writing Tests
+## 编写测试
 
-### Unit Tests
+### 单元测试
 
-Unit tests test individual functions, services, and components in isolation.
+单元测试以隔离方式测试单个函数、服务和组件。
 
-**Best Practices**:
-- Test one thing at a time
-- Use descriptive test names
-- Arrange-Act-Assert (AAA) pattern
-- Mock external dependencies
-- Test both success and failure cases
-- Test edge cases
+**最佳实践**：
+- 每次只测试一件事
+- 使用描述性的测试名称
+- 遵循 Arrange-Act-Assert（AAA）模式
+- 模拟外部依赖
+- 同时测试成功和失败的情况
+- 测试边界情况
 
-**Example**:
+**示例**：
 ```typescript
 describe('MyFunction', () => {
   it('should return true for valid input', () => {
@@ -93,45 +93,45 @@ describe('MyFunction', () => {
 });
 ```
 
-### Integration Tests
+### 集成测试
 
-Integration tests test interactions between components and services.
+集成测试用于测试组件和服务之间的交互。
 
-**Focus Areas**:
-- Component + Service integration
-- User flows without full page reload
-- State management integration
+**关注领域**：
+- 组件与服务的集成
+- 无需整页刷新的用户流程
+- 状态管理集成
 
-### E2E Tests
+### 端到端测试
 
-E2E tests simulate real user journeys through the application.
+端到端测试模拟用户在应用程序中的真实操作流程。
 
-**Best Practices**:
-- Test critical user paths
-- Use realistic test data
-- Test across different viewports
-- Test error scenarios
+**最佳实践**：
+- 测试关键用户路径
+- 使用真实的测试数据
+- 在不同视口尺寸下测试
+- 测试错误场景
 
-## Debugging Tests
+## 调试测试
 
-### Debug a Single Test
+### 调试单个测试
 ```bash
 npm test auth.test.ts -- --inspect-brk
 ```
 
-### Debug All Tests
+### 调试所有测试
 ```bash
 npm test -- --inspect-brk
 ```
 
-### Run Tests in Debug Mode
+### 以调试模式运行测试
 ```bash
 npm run test:ui
 ```
 
-## CI/CD Integration
+## CI/CD 集成
 
-Tests are integrated with CI/CD pipeline:
+测试已与 CI/CD 流水线集成：
 
 ```yaml
 # .gitlab-ci.yml
@@ -146,34 +146,34 @@ test:frontend:
       - frontend/coverage/
 ```
 
-## Common Issues
+## 常见问题
 
-### Tests Not Found
+### 找不到测试
 
-If tests are not found, ensure:
-1. Test files use `.test.ts` or `.test.tsx` suffix
-2. Tests are in the `tests/` directory
-3. `vitest.config.ts` is properly configured
+如果测试未被找到，请确保：
+1. 测试文件使用 `.test.ts` 或 `.test.tsx` 后缀
+2. 测试位于 `tests/` 目录中
+3. `vitest.config.ts` 已正确配置
 
-### Tests Failing
+### 测试失败
 
-Common reasons for test failures:
-1. **Mock not configured**: Ensure mocks are set up in `setup.ts`
-2. **Async/await issues**: Check for proper async/await handling
-3. **Timing issues**: Use `vi.advanceTimersByTime()` for timer-based tests
-4. **Import issues**: Check for correct import paths
+测试失败的常见原因：
+1. **Mock 未配置**：确保在 `setup.ts` 中设置了 mock
+2. **Async/await 问题**：检查是否正确使用了 async/await
+3. **时序问题**：在基于定时器的测试中使用 `vi.advanceTimersByTime()`
+4. **导入问题**：检查导入路径是否正确
 
-### Coverage Too Low
+### 覆盖率过低
 
-To improve coverage:
-1. Add tests for uncovered lines
-2. Test edge cases
-3. Add error handling tests
-4. Test both positive and negative cases
+提高覆盖率的方法：
+1. 为未覆盖的代码行添加测试
+2. 测试边界情况
+3. 添加错误处理测试
+4. 同时测试正向和负向情况
 
-## Test Data
+## 测试数据
 
-Test data is organized in `tests/__mocks__/` directory:
+测试数据组织在 `tests/__mocks__/` 目录中：
 
 ```
 tests/__mocks__/
@@ -182,35 +182,35 @@ tests/__mocks__/
 └── apiResponses.ts  # Mock API responses
 ```
 
-Use mock data to ensure tests are deterministic and don't rely on external APIs.
+使用模拟数据来确保测试是确定性的，不依赖外部 API。
 
-## Best Practices
+## 最佳实践
 
-### 1. Test Independence
-Each test should be independent and not rely on the state of other tests.
+### 1. 测试独立性
+每个测试应当独立，不依赖其他测试的状态。
 
-### 2. Clear State
-Clean up state after each test using `afterEach` or `cleanup()`.
+### 2. 清理状态
+在每个测试之后使用 `afterEach` 或 `cleanup()` 清理状态。
 
-### 3. Descriptive Names
-Use clear, descriptive test names that explain what is being tested.
+### 3. 描述性命名
+使用清晰、描述性的测试名称来说明正在测试的内容。
 
-### 4. AAA Pattern
-Follow Arrange-Act-Assert pattern for clarity:
-- **Arrange**: Setup test data and mocks
-- **Act**: Execute the function/component
-- **Assert**: Verify the result
+### 4. AAA 模式
+遵循 Arrange-Act-Assert 模式以提高清晰度：
+- **Arrange**：设置测试数据和 mock
+- **Act**：执行函数/组件
+- **Assert**：验证结果
 
-### 5. Test Boundaries
-Test at the boundaries of valid inputs and edge cases.
+### 5. 测试边界
+在有效输入的边界和边界情况处进行测试。
 
-### 6. Mock External Dependencies
-Always mock external dependencies (API calls, localStorage, etc.).
+### 6. 模拟外部依赖
+始终模拟外部依赖（API 调用、localStorage 等）。
 
-## Continuous Improvement
+## 持续改进
 
-Regular review and update tests to:
-- Fix flaky tests
-- Add tests for new features
-- Update tests when requirements change
-- Maintain high coverage (> 70%)
+定期审查和更新测试以：
+- 修复不稳定的测试
+- 为新功能添加测试
+- 在需求变更时更新测试
+- 保持较高的覆盖率（> 70%）
